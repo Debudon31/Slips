@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
@@ -8,7 +8,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import CategoryCarousel from "@/components/CategoryCarousel";
-import ReviewCarousel from "@/components/ReviewCarousel";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/firebase";
 
@@ -31,7 +30,6 @@ export default function Home() {
   const heroSection = useScrollAnimation();
   const categorySection = useScrollAnimation();
   const topPicksSection = useScrollAnimation();
-  const reviewSection = useScrollAnimation();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -62,6 +60,81 @@ export default function Home() {
 
   // Show four main categories once
   const categories = ["Football", "Basketball", "Anime", "Korean"];
+
+  const textReviews = [
+    {
+      email: "dkmishra@gmail.com",
+      text: "Bro this zoro shirt is so fire..... Liked the print and design. LOVED IT!",
+    },
+    {
+      email: "anitapandey98@gmail.com",
+      text: "Really impressed with the replacemenet and support process. Thanks.",
+    },
+    {
+      email: "rahul19@gmail.com",
+      text: "I thought the print would fade, but it’s still vibrant after multiple washes.",
+    },
+    
+    {
+      email: "ommydv05@gmail.com",
+      text: "Perfect gift, my zoro- fan friend loved the zoro Tshirt.",
+    },
+    {
+      email: "vermasns56@gmail.com",
+      text: "Received compliments the first day I wore it!",
+    },
+    {
+      email: "arjunpat5@gmail.com",
+      text: "Packaging was secure and delivery was prompt.",
+    },
+    {
+      email: "AishShah@gmail.com",
+      text: "Fabric feels premium for the price.",
+    },
+   
+    {
+      email: "shubgio@gmail.com",
+      text: "Easy returns process and helpful support.",
+    },
+  ];
+
+  const reviewsRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const updateScrollButtons = () => {
+    const el = reviewsRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 0);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 5);
+  };
+
+  const scrollByOne = (direction: "left" | "right") => {
+    const el = reviewsRef.current;
+    if (!el) return;
+    const card = el.querySelector<HTMLElement>("[data-card]");
+    if (!card) return;
+    const cardWidth = card.offsetWidth + 24;
+    el.scrollBy({ left: direction === "right" ? cardWidth : -cardWidth, behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      updateScrollButtons();
+    }, 100);
+
+    const el = reviewsRef.current;
+    if (!el) return;
+    
+    el.addEventListener("scroll", updateScrollButtons);
+    window.addEventListener("resize", updateScrollButtons);
+    
+    return () => {
+      el.removeEventListener("scroll", updateScrollButtons);
+      window.removeEventListener("resize", updateScrollButtons);
+      clearTimeout(timer);
+    };
+  }, []);
 
   return (
     <>
@@ -98,7 +171,7 @@ export default function Home() {
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl font-bold text-white mb-2 block md:hidden">15</div>
+              <div className="text-3xl font-bold text-white mb-2 block md:hidden">50k</div>
               <div className="text-4xl font-bold text-white mb-2 hidden md:block">50k+</div>
               <div className="text-gray-400 text-sm md:text-base">Monthly Visitors</div>
             </div>
@@ -210,16 +283,52 @@ export default function Home() {
         </div>
       </section>
 
-      <div
-        ref={reviewSection.elementRef}
-        className={`transition-all duration-1000 delay-500 ${
-          reviewSection.isVisible 
-            ? 'opacity-100 translate-y-0' 
-            : 'opacity-0 translate-y-10'
-        }`}
-      >
-        <ReviewCarousel />
-      </div>
+      <section className="py-16 bg-black text-white relative">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-10">
+          Customer Reviews
+        </h2>
+
+        <div className="max-w-7xl mx-auto px-6 lg:px-12 relative">
+          {/* LEFT BUTTON (always rendered, disabled when can't scroll) */}
+          <button
+            onClick={() => canScrollLeft && scrollByOne("left")}
+            disabled={!canScrollLeft}
+            className={`absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-white text-black p-3 rounded-full shadow ${!canScrollLeft ? 'opacity-40 cursor-not-allowed' : ''}`}
+            aria-label="Scroll reviews left"
+          >
+            ‹
+          </button>
+
+          {/* RIGHT BUTTON (always rendered, disabled when can't scroll) */}
+          <button
+            onClick={() => canScrollRight && scrollByOne("right")}
+            disabled={!canScrollRight}
+            className={`absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white text-black p-3 rounded-full shadow ${!canScrollRight ? 'opacity-40 cursor-not-allowed' : ''}`}
+            aria-label="Scroll reviews right"
+          >
+            ›
+          </button>
+
+          <div
+            ref={reviewsRef}
+            className="flex gap-6 overflow-x-auto px-2 scrollbar-hide scroll-smooth py-2"
+          >
+            {textReviews.map((r, i) => (
+              <div
+                key={i}
+                data-card
+                className="flex-shrink-0 w-[85%] sm:w-[46%] lg:w-[23%]"
+              >
+                <div className="bg-gray-900 border border-gray-700 rounded-xl p-5 min-h-[160px] h-full">
+                  <div className="text-sm text-gray-300 font-medium">{r.email}</div>
+                  <div className="my-2 border-t border-gray-800" />
+                  <div className="text-sm text-gray-200 leading-relaxed mt-3">{r.text}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Inventory Button - Only visible to admins */}
       {!loading && !adminLoading && isAdmin && (
