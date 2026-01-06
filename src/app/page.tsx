@@ -171,7 +171,7 @@ export default function Home() {
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl font-bold text-white mb-2 block md:hidden">15</div>
+              <div className="text-3xl font-bold text-white mb-2 block md:hidden">50k</div>
               <div className="text-4xl font-bold text-white mb-2 hidden md:block">50k+</div>
               <div className="text-gray-400 text-sm md:text-base">Monthly Visitors</div>
             </div>
