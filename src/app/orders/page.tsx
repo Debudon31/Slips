@@ -267,23 +267,23 @@ export default function OrdersPage() {
                 </div>
 
                 {/* Actions */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
-                  
+<div className="flex gap-4 pt-4">
+  <button
+    onClick={() => handleBuyAgain(order.items)}
+    className="flex-1 px-4 py-2 border border-gray-500 rounded font-medium hover:bg-gray-800"
+  >
+    Buy Again
+  </button>
 
-                  <button
-                    onClick={() => handleBuyAgain(order.items)}
-                    className="px-4 py-2 border border-gray-500 rounded font-medium hover:bg-gray-800"
-                  >
-                    Buy Again
-                  </button>
+  <button
+    onClick={() => generateInvoice(order)}
+    className="flex-1 px-4 py-2 border border-gray-500 rounded font-medium hover:bg-gray-800"
+  >
+    Download Invoice
+  </button>
+</div>
 
-                  <button
-                    onClick={() => generateInvoice(order)}
-                    className="px-4 py-2 border border-gray-500 rounded font-medium hover:bg-gray-800"
-                  >
-                    Download Invoice
-                  </button>
-                </div>
+
               </div>
             );
           })}
