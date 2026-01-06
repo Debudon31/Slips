@@ -239,18 +239,11 @@ function NavbarContent() {
                 }}
                 className="block w-full text-left py-3 px-4 text-base sm:text-lg text-black hover:bg-gray-100 rounded-md transition-colors min-h-[48px] flex items-center"
               >
-                FAQ
+                Support and FAQ
               </button>
 
               {/* Additional Menu Items */}
               <div className="border-t border-gray-200 pt-4 mt-6">
-                <Link
-                  href="#"
-                  className="block py-3 px-4 text-base sm:text-lg text-black hover:bg-gray-100 rounded-md transition-colors min-h-[48px] flex items-center"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Contact
-                </Link>
                 <Link
                   href="#"
                   className="block py-3 px-4 text-base sm:text-lg text-black hover:bg-gray-100 rounded-md transition-colors min-h-[48px] flex items-center"

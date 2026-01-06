@@ -308,8 +308,18 @@ postAuthHandled.current = true;
         </div>
 
         {items.length === 0 ? (
-          <div className="mt-6">
-            <h2 className="text-xl font-semibold text-gray-900">
+          <div className="mt-6 flex flex-col items-center">
+            <div className="w-full max-w-md mx-auto">
+              <Image
+                src="/supermarket-shopping-cart-concept-illustration_114360-22408.avif"
+                alt="Empty shopping cart illustration"
+                width={600}
+                height={400}
+                className="w-full h-auto object-contain rounded-lg"
+                priority
+              />
+            </div>
+            <h2 className="mt-6 text-xl font-semibold text-center text-gray-900">
               Why is your bag empty? Pick something up — we have loads to choose from.
             </h2>
             <div className="mt-6 flex justify-center">

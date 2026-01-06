@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
+import Image from "next/image";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/firebase";
 import Link from "next/link";
@@ -16,6 +17,7 @@ type Product = {
 
 function ShopContent() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<string>("relevance");
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -35,12 +37,31 @@ function ShopContent() {
 
   useEffect(() => {
     const fetchProducts = async () => {
-      if (!db) return;
+      if (!db) {
+        setLoading(false);
+        return;
+      }
       const snap = await getDocs(collection(db!, "inventory"));
       setProducts(snap.docs.map(d => d.data() as Product));
+      setLoading(false);
     };
     fetchProducts();
   }, []);
+
+  // reset page when filters/search/sort change
+  useEffect(() => {
+    setPage(0);
+  }, [filter, search, sort]);
+
+  // when arriving with ?category=..., apply it
+  useEffect(() => {
+    try {
+      const cat = params.get("category");
+      if (cat) setFilter(cat);
+    } catch (e) {
+      // ignore
+    }
+  }, [params]);
 
   const filtered = products.filter(p => {
     if (filter && p.Product !== filter) return false;
@@ -59,33 +80,29 @@ function ShopContent() {
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const paginated = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
-  // reset page when filters/search/sort change
-  useEffect(() => {
-    setPage(0);
-  }, [filter, search, sort]);
-
   const defaultCategories = ["Football", "Basketball", "Anime", "Korean"];
   const categories = Array.from(new Set([...defaultCategories, ...products.map(p => p.Product)]));
 
-  // when arriving with ?category=..., apply it
-  useEffect(() => {
-    try {
-      const cat = params.get("category");
-      if (cat) setFilter(cat);
-    } catch (e) {
-      // ignore
-    }
-  }, [params]);
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <div className="flex justify-center pt-16 px-4">
+          <Image
+            src="/Loading(1).png"
+            alt="Loading shop"
+            width={400}
+            height={400}
+            className="w-64 h-64 md:w-80 md:h-80 object-contain"
+            priority
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white min-h-screen">
-      <main className="px-4 py-8 max-w-6xl mx-auto">
-        <div className="mb-4">
-          <div className="text-sm text-gray-400">
-            Showing {Math.min(page * pageSize + 1, sorted.length)}-{Math.min((page + 1) * pageSize, sorted.length)} of {sorted.length} products
-          </div>
-        </div>
-
+      <main className="px-4 pt-2 pb-8 max-w-6xl mx-auto">
         {/* Mobile floating filter button (hidden on desktop) */}
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[9999] md:hidden">
           <button
@@ -400,9 +417,23 @@ function ShopContent() {
     </div>
   );
 }
+
 export default function ShopPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-100 flex items-center justify-center">Loading...</div>}>
+    <Suspense fallback={
+      <div className="min-h-screen bg-white">
+        <div className="flex justify-center pt-16 px-4">
+          <Image
+            src="/Loading(1).png"
+            alt="Loading shop"
+            width={400}
+            height={400}
+            className="w-64 h-64 md:w-80 md:h-80 object-contain"
+            priority
+          />
+        </div>
+      </div>
+    }>
       <ShopContent />
     </Suspense>
   );
