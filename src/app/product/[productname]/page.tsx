@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import ReviewCarousel from "@/components/ReviewCarousel";
+import Image from "next/image";
+import TextReviewCarousel from "@/components/TextReviewCarousel";
 import {
   collection,
   query,
@@ -208,9 +209,13 @@ onMouseEnter={() => !isMobile && setIsZoomed(true)}
 onMouseLeave={() => !isMobile && setIsZoomed(false)}
 
             >
-              <img
+              <Image
   src={images[imageIndex]}
   alt={product.Description}
+  width={800}
+  height={800}
+  priority
+  quality={60}
   onClick={() => {
   if (!isMobile) return;
 
@@ -256,9 +261,13 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
             {/* THUMBNAILS */}
             <div className="flex gap-3 mt-4 overflow-x-auto">
               {images.map((img, i) => (
-                <img
+                <Image
                   key={i}
                   src={img}
+                  alt={`Product image ${i + 1}`}
+                  width={96}
+                  height={96}
+                  quality={50}
                   onClick={() => {
   blockNextImageClick.current = true;
   setImageIndex(i);
@@ -416,9 +425,12 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
                 }
                 className="cursor-pointer bg-gray-50 rounded-xl p-4 text-black hover:scale-105 transition"
               >
-                <img
-                  src={rp.ImageUrl1}
+                <Image
+                  src={rp.ImageUrl1 || ''}
                   alt={rp.Description}
+                  width={300}
+                  height={300}
+                  quality={50}
                   className="h-36 sm:h-44 lg:h-48 w-full object-contain mb-3"
                 />
                 <p className="font-semibold text-sm">{rp.Description}</p>
@@ -445,9 +457,12 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
         ✕
       </button>
 
-      <img
+      <Image
         src="/printrove-size-chart.jpg"
         alt="Printrove Size Chart"
+        width={800}
+        height={600}
+        quality={70}
         className="w-full h-auto rounded"
       />
     </div>
@@ -458,8 +473,12 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
     className="fixed inset-0 z-50 bg-black flex items-center justify-center"
     onClick={() => setZoomImage(null)}
   >
-    <img
+    <Image
       src={zoomImage}
+      alt="Zoomed product"
+      width={1200}
+      height={1200}
+      quality={75}
       className="max-w-full max-h-full object-contain"
     />
   </div>
@@ -473,7 +492,7 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
         </div>
       )}
 
-      <ReviewCarousel />
+      <TextReviewCarousel theme="light" />
     </>
   );
 }
