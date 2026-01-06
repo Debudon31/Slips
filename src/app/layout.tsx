@@ -94,7 +94,6 @@ function Footer() {
               Policies
             </h4>
             <ul className="text-gray-300 space-y-2 text-sm sm:text-base">
-              <li><Link href="/contact" className="hover:underline">Contact Information</Link></li>
               <li><Link href="/privacy-policy" className="hover:underline">Privacy Policy</Link></li>
               <li><Link href="/refund-policy" className="hover:underline">Refund Policy</Link></li>
               <li><Link href="/shipping-policy" className="hover:underline">Shipping Policy</Link></li>
