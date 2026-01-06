@@ -54,32 +54,13 @@ export default function FAQPage() {
             <button
               onClick={() => router.push("/")}
               className="font-semibold text-gray-600 hover:text-black cursor-pointer transition"
-           >
+            >
               Back
             </button>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-6 md:gap-8 items-start">
-            <div className="bg-white border border-gray-200 rounded-lg p-6 sm:col-span-1 shadow-md">
-              <h2 className="text-xl font-semibold mb-4">Get in Touch</h2>
-              <div className="space-y-3 text-gray-800">
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5">📞</div>
-                  <span className="font-medium">+91 7206212164</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5">✉️</div>
-                  <span className="font-medium">refugeecamp24h@gmail.com</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-5 h-5">🕒</div>
-                  <span className="font-medium">9:30 AM – 11:00 PM IST</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-200 rounded-lg p-6 sm:col-span-2 shadow-md">
-              <h2 className="text-xl font-semibold mb-4">Ask Directly</h2>
+          <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-md">
+            <h2 className="text-xl font-semibold mb-4">Ask Directly</h2>
 
               {sent && (
                 <div className="mb-4 px-4 py-2 bg-gray-100 text-gray-900 border border-gray-300 rounded font-semibold">
@@ -153,10 +134,9 @@ export default function FAQPage() {
               )}
             </div>
           </div>
-        </div>
 
-        {/* FAQ section below the contact box (no outer box, inner FAQ is styled) */}
-        <FAQModal asPage open={true} onClose={() => router.push("/")} />
+          {/* FAQ section below the contact box (no outer box, inner FAQ is styled) */}
+          <FAQModal asPage open={true} onClose={() => router.push("/")} />
       </main>
     </div>
   );

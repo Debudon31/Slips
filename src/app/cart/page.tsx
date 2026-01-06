@@ -295,7 +295,20 @@ postAuthHandled.current = true;
   }
 
   if (loading || loadingItems) {
-    return <div className="p-6">Loading cart…</div>;
+    return (
+      <div className="min-h-screen bg-white">
+        <div className="flex justify-center pt-16 px-4">
+          <Image
+            src="/Loading(1).png"
+            alt="Loading cart"
+            width={400}
+            height={400}
+            className="w-64 h-64 md:w-80 md:h-80 object-contain"
+            priority
+          />
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -520,35 +533,39 @@ postAuthHandled.current = true;
         </div>
       </div>
 
-      {/* Desktop sticky checkout bar */}
-      <div className="hidden md:block fixed bottom-6 left-1/2 transform -translate-x-1/2 w-[700px] z-50">
-        <div className="bg-white border border-black/10 rounded-lg shadow-lg overflow-hidden">
-          <div className="p-4 flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="text-sm font-semibold">Estimated Total</div>
-                <div className="text-xl font-bold">
-                  {formatCurrency(grandTotal)}
+      {/* Desktop sticky checkout bar (hidden when cart is empty) */}
+      {items.length > 0 && (
+        <div className="hidden md:block fixed bottom-6 left-1/2 transform -translate-x-1/2 w-[700px] z-50">
+          <div className="bg-white border border-black/10 rounded-lg shadow-lg overflow-hidden">
+            <div className="p-4 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-3">
+                  <div className="text-sm font-semibold">Estimated Total</div>
+                  <div className="text-xl font-bold">
+                    {formatCurrency(grandTotal)}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                onClick={() => router.push("/checkout")}
-                className="bg-gradient-to-r from-black to-gray-800 text-white px-8 py-3 rounded-full font-semibold shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-transform transition-shadow duration-150 flex items-center gap-2"
-              >
-                <span>Checkout</span>
-                <span className="text-lg">→</span>
-              </button>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={() => router.push("/checkout")}
+                  className="bg-gradient-to-r from-black to-gray-800 text-white px-8 py-3 rounded-full font-semibold shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-transform transition-shadow duration-150 flex items-center gap-2"
+                >
+                  <span>Checkout</span>
+                  <span className="text-lg">→</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      <MobileFloatingCheckout
-        total={grandTotal}
-        onCheckout={() => router.push("/checkout")}
-      />
+      {items.length > 0 && (
+        <MobileFloatingCheckout
+          total={grandTotal}
+          onCheckout={() => router.push("/checkout")}
+        />
+      )}
     </div>
   );
 }

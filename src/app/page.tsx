@@ -98,19 +98,19 @@ export default function Home() {
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-8 text-center">
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl font-bold text-white mb-2 block md:hidden">150,000</div>
-              <div className="text-4xl font-bold text-white mb-2 hidden md:block">150k</div>
+              <div className="text-3xl font-bold text-white mb-2 block md:hidden">15</div>
+              <div className="text-4xl font-bold text-white mb-2 hidden md:block">50k+</div>
               <div className="text-gray-400 text-sm md:text-base">Monthly Visitors</div>
             </div>
             
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">15,500</div>
+              <div className="text-3xl md:text-4xl font-bold text-white mb-2">5k+</div>
               <div className="text-gray-400 text-sm md:text-base">Jerseys Sold</div>
             </div>
             
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">12,842</div>
-              <div className="text-gray-400 text-sm md:text-base">Pre-Paid Orders</div>
+              <div className="text-3xl md:text-4xl font-bold text-white mb-2">35%</div>
+              <div className="text-gray-400 text-sm md:text-base">Repeat Customers</div>
             </div>
             
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
