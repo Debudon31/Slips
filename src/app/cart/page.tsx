@@ -109,10 +109,15 @@ postAuthHandled.current = true;
     }
 
     sessionStorage.removeItem("postAuthAction");
+    
+    // Redirect if specified
+    if (action.redirectTo) {
+      router.push(action.redirectTo);
+    }
   };
 
   addAfterAuth();
-}, [user, loading]);
+}, [user, loading, router]);
 
   // Load cart items from Firestore (logged-in) or cookie (guest)
   useEffect(() => {
@@ -267,25 +272,20 @@ postAuthHandled.current = true;
           AddedOn: new Date().toISOString(),
         });
       } else {
-        const existing = items.find((it) => String(it.ID) === String(prod.ID));
-        let next: CartItem[];
-        if (existing) {
-          next = items.map((it) =>
-            String(it.ID) === String(prod.ID)
-              ? { ...it, Quantity: Number(it.Quantity || 0) + qty }
-              : it
-          );
-        } else {
-          next = [
-            ...items,
-            {
-              ID: prod.ID,
-              Quantity: qty,
-              Size: "S",
+        // User not logged in - require login
+        sessionStorage.setItem(
+          "postAuthAction",
+          JSON.stringify({
+            type: "ADD_TO_CART",
+            payload: {
+              productId: prod.ID,
+              quantity: qty,
+              size: "S",
             },
-          ];
-        }
-        persistGuest(next);
+            redirectTo: "/cart",
+          })
+        );
+        router.push("/sign-in");
       }
     } catch (e) {
       console.error("addToCart error", e);

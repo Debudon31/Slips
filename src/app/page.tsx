@@ -210,10 +210,10 @@ export default function Home() {
           <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             {categories.map(cat => {
               const images: Record<string, string> = {
-                Football: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQs9bNOBl7Rg_JVso6TEMBOfXKhif96T-Nx-g&s",
-                Basketball: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMz08Lz-CrvgIkdQU86S0BaieNdYVYYcyOAQ&s",
-                Anime: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQee2MLiUi1Es3bqPSfv77Oemp-HMtdmHmww&s",
-                Korean: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRESLoeLwtGeddlrTVauX8dIUJI6Zw2PgUKjA&s"
+                Football: "https://i.pinimg.com/736x/7a/b1/5b/7ab15bd731a215d7be21987ce3041775.jpg",
+                Basketball: "https://i.pinimg.com/1200x/ad/84/a4/ad84a433894d87f17eb1f72c7c6699da.jpg",
+                Anime: "https://i.pinimg.com/736x/2f/de/98/2fde98c959b414caa067d09154c8f86b.jpg",
+                Korean: "https://i.pinimg.com/736x/2c/41/a6/2c41a6442edacaf01209de497a5c608d.jpg"
               };
               const imgSrc = images[cat] || `https://picsum.photos/seed/${encodeURIComponent(cat)}/400/600`;
               return (
@@ -226,7 +226,7 @@ export default function Home() {
                     <img
                       src={imgSrc}
                       alt={cat}
-                      className="absolute inset-0 w-full h-full object-contain"
+                      className="absolute inset-0 w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className="text-base md:text-2xl lg:text-3xl font-bold text-white drop-shadow-lg uppercase tracking-wide text-center px-2">
