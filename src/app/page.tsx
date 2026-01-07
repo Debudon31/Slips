@@ -182,8 +182,8 @@ export default function Home() {
             </div>
             
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
-              <div className="text-3xl md:text-4xl font-bold text-white mb-2">35%</div>
-              <div className="text-gray-400 text-sm md:text-base">Repeat Customers</div>
+              <div className="text-3xl md:text-4xl font-bold text-white mb-2">50+</div>
+              <div className="text-gray-400 text-sm md:text-base">Cities Delivered</div>
             </div>
             
             <div className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800 transition-colors">
