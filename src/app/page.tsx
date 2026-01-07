@@ -226,7 +226,7 @@ export default function Home() {
                     <img
                       src={imgSrc}
                       alt={cat}
-                      className="absolute inset-0 w-full h-full object-cover"
+                      className="absolute inset-0 w-full h-full object-contain"
                     />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <span className="text-base md:text-2xl lg:text-3xl font-bold text-white drop-shadow-lg uppercase tracking-wide text-center px-2">
@@ -262,11 +262,11 @@ export default function Home() {
                   href={`/product/${encodeURIComponent(p.Description)}`}
                   className="flex-none w-[280px] md:w-[calc(50%-12px)] lg:w-auto text-white flex flex-col items-center snap-center px-2"
                 >
-                  <div className="aspect-square border border-gray-600 rounded mb-3 overflow-hidden w-full max-w-xs">
+                    <div className="aspect-square border border-gray-600 rounded mb-3 overflow-hidden w-full max-w-xs">
                     <img
                       src={p.ImageUrl1}
                       alt={p.Description}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                   </div>
                   <div className="truncate text-white text-lg mb-1 w-full text-center">{p.Description}</div>

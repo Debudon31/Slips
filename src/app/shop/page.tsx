@@ -53,6 +53,19 @@ function ShopContent() {
     setPage(0);
   }, [filter, search, sort]);
 
+  // Persist last applied filter so product -> back can restore it
+  useEffect(() => {
+    try {
+      if (filter) {
+        sessionStorage.setItem("lastShopFilter", filter);
+      } else {
+        sessionStorage.removeItem("lastShopFilter");
+      }
+    } catch (e) {
+      // ignore storage errors
+    }
+  }, [filter]);
+
   // when arriving with ?category=..., apply it
   useEffect(() => {
     try {
@@ -377,8 +390,8 @@ function ShopContent() {
             <Link key={p.ID} href={`/product/${encodeURIComponent(p.Description)}`} className="block relative p-0 font-light hover:shadow-sm transition-colors hover:-translate-y-0.5 cursor-pointer overflow-hidden">
               {soldOut && (<span className="absolute top-3 left-3 bg-gray-100 text-gray-800 text-xs font-semibold px-3 py-1 rounded-full">Sold out</span>)}
               {savePct && !soldOut && (<span className="absolute top-3 left-3 bg-black text-white text-xs font-semibold px-3 py-1 rounded-full">Save {savePct}%</span>)}
-              <div className="w-full overflow-hidden h-40 md:aspect-square md:h-auto">
-                <img src={p.ImageUrl1} alt={p.Description} className="w-full h-full object-cover" />
+                <div className="w-full overflow-hidden h-40 md:aspect-square md:h-auto">
+                <img src={p.ImageUrl1} alt={p.Description} className="w-full h-full object-contain" />
               </div>
 
               <div className="py-2 px-1">

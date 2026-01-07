@@ -70,7 +70,7 @@ export default function CategoryCarousel({
                 <img
                   src={p.ImageUrl1}
                   alt={p.Description}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               </div>
               <div className="truncate text-white">{p.Description}</div>

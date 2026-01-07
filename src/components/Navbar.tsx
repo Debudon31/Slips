@@ -384,7 +384,6 @@ function NavbarContent() {
                   onChange={(e) => handleSearchInputChange(e.target.value)}
                   placeholder="Search for..."
                   className="w-full px-4 py-3 text-base sm:text-lg border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none text-black placeholder-gray-500"
-                  autoFocus
                 />
                 <button
                   type="submit"

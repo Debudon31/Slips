@@ -187,7 +187,14 @@ useEffect(() => {
       {/* MAIN PRODUCT SECTION */}
       <div className="min-h-screen bg-white text-black px-4 sm:px-8 lg:px-12 pt-6 pb-20">
         <button
-          onClick={() => router.back()}
+          onClick={() => {
+            const lastFilter = sessionStorage.getItem("lastShopFilter");
+            if (lastFilter) {
+              router.push(`/shop?category=${encodeURIComponent(lastFilter)}`);
+            } else {
+              router.push("/shop");
+            }
+          }}
           className="mb-6 font-semibold hover:underline"
         >
           ← Back
@@ -312,53 +319,59 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
 
             <p className="mb-4">
               <span className="font-semibold">Material:</span>{" "}
-              {product.Material ?? "Premium Fabric"}
+              Cotton(DTG Print)
             </p>
 
             {/* QUANTITY */}
             <div className="mb-6">
-              <p className="font-semibold mb-2">Quantity:</p>
-              <div className="flex items-center gap-4 flex-wrap border rounded-full w-fit px-6 py-3">
-                <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="text-xl font-bold"
-                >
-                  −
-                </button>
-                <span className="font-semibold">{quantity}</span>
-                <button
-                  onClick={() => setQuantity((q) => q + 1)}
-                  className="text-xl font-bold"
-                >
-                  +
-                </button>
+              <div className="flex items-center justify-start gap-4">
+                <p className="font-semibold mr-2">Quantity:</p>
+                <div className="flex items-center gap-4 border rounded-full w-fit px-5 py-2">
+                  <button
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="text-xl font-bold"
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span className="font-semibold">{quantity}</span>
+                  <button
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="text-xl font-bold"
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
             </div>
 
             {/* SIZE */}
             <div className="mb-6">
-              <p className="font-semibold mb-2">Size:</p>
-              <button
-  onClick={() => setShowSizeChart(true)}
-  className="text-sm underline font-bold text-gray-600 hover:text-black"
->
-  View Size Chart
-</button>
-              <div className="flex gap-3 flex-wrap">
-                {["S", "M", "L", "XL"].map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => setSelectedSize(size)}
-                    className={`px-4 py-2 rounded border font-semibold ${
-                      selectedSize === size
-                        ? "bg-black text-white"
-                        : "border-black text-black"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
+              <div className="flex items-center gap-3 mb-2">
+                <p className="font-semibold">Size:</p>
+                <div className="flex gap-3 flex-wrap">
+                  {["S", "M", "L", "XL"].map((size) => (
+                    <button
+                      key={size}
+                      onClick={() => setSelectedSize(size)}
+                      className={`px-4 py-2 rounded border font-semibold ${
+                        selectedSize === size
+                          ? "bg-black text-white"
+                          : "border-black text-black"
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <button
+                onClick={() => setShowSizeChart(true)}
+                className="mt-2 inline-flex items-center px-3 py-2 border rounded-md text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50"
+              >
+                View Size Chart
+              </button>
             </div>
             
 
