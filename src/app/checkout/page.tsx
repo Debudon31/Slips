@@ -336,7 +336,7 @@ if (storedBuyNow) {
       discountAmount: discountCodeStatus === "valid" ? discountAmount : 0,
       createdAt: new Date().toISOString(),
       userId: user?.uid || null,
-      userEmail: customerDetails.email || user?.email || null,
+      userEmail: user?.email || null,
     };
 
     const options = {
@@ -351,7 +351,8 @@ if (storedBuyNow) {
           const finalOrderData = {
             ...orderData,
             paymentId: response.razorpay_payment_id,
-            status: "completed",
+            status: "placed",
+            trackingId: "",
             createdAt: serverTimestamp(),
           };
 
@@ -497,7 +498,7 @@ if (storedBuyNow) {
                 <span className="text-green-400 text-2xl font-bold">{formatCurrency(orderDetails?.total || 0)}</span>
               </div>
             ) : (
-              <p className="text-white text-2xl font-bold">{formatCurrency(orderDetails?.total || 0)}</p>
+              <p className="text-black text-2xl font-bold">{formatCurrency(orderDetails?.total || 0)}</p>
             )}
           </div>
           <div className="flex flex-col gap-3">
