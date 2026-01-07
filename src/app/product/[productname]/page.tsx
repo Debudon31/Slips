@@ -204,8 +204,11 @@ useEffect(() => {
           {/* IMAGE SECTION */}
           <div>
             <div 
-              className="relative bg-gray-50 rounded-xl p-4 sm:p-6 overflow-hidden"
-              onMouseMove={(e) => {
+              className="relative bg-gray-50 rounded-xl p-4 sm:p-6"
+            >
+              <div
+                className="relative overflow-hidden rounded"
+                onMouseMove={(e) => {
   if (!isZoomed || isMobile) return;
   const rect = e.currentTarget.getBoundingClientRect();
   const x = ((e.clientX - rect.left) / rect.width) * 100;
@@ -214,36 +217,42 @@ useEffect(() => {
 }}
 onMouseEnter={() => !isMobile && setIsZoomed(true)}
 onMouseLeave={() => !isMobile && setIsZoomed(false)}
+              >
+                <a
+                  href={images[imageIndex]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  <Image
+                    src={images[imageIndex]}
+                    alt={product.Description}
+                    width={800}
+                    height={800}
+                    priority
+                    quality={60}
+                    onClick={() => {
+                      if (!isMobile) return;
 
-            >
-              <Image
-  src={images[imageIndex]}
-  alt={product.Description}
-  width={800}
-  height={800}
-  priority
-  quality={60}
-  onClick={() => {
-  if (!isMobile) return;
+                      if (blockNextImageClick.current) {
+                        blockNextImageClick.current = false;
+                        return;
+                      }
 
-  if (blockNextImageClick.current) {
-    blockNextImageClick.current = false;
-    return;
-  }
-
-  setZoomImage(images[imageIndex]);
-}}
-
-  className="w-full h-[300px] sm:h-[420px] lg:h-[520px] object-contain cursor-zoom-in transition-transform duration-200"
-  style={
-    !isMobile && isZoomed
-      ? {
-          transform: "scale(2)",
-          transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
-        }
-      : {}
-  }
-/>
+                      setZoomImage(images[imageIndex]);
+                    }}
+                    className="w-full h-[300px] sm:h-[420px] lg:h-[520px] object-contain cursor-zoom-in transition-transform duration-200"
+                    style={
+                      !isMobile && isZoomed
+                        ? {
+                            transform: "scale(2)",
+                            transformOrigin: `${zoomPosition.x}% ${zoomPosition.y}%`,
+                          }
+                        : {}
+                    }
+                  />
+                </a>
+              </div>
 
 
 
@@ -268,22 +277,29 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
             {/* THUMBNAILS */}
             <div className="flex gap-3 mt-4 overflow-x-auto">
               {images.map((img, i) => (
-                <Image
+                <a
                   key={i}
-                  src={img}
-                  alt={`Product image ${i + 1}`}
-                  width={96}
-                  height={96}
-                  quality={50}
-                  onClick={() => {
-  blockNextImageClick.current = true;
-  setImageIndex(i);
-}}
+                  href={img}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  <Image
+                    src={img}
+                    alt={`Product image ${i + 1}`}
+                    width={96}
+                    height={96}
+                    quality={50}
+                    onClick={() => {
+                      blockNextImageClick.current = true;
+                      setImageIndex(i);
+                    }}
 
-                  className={`h-20 w-20 sm:h-24 sm:w-24 object-contain rounded cursor-pointer border-2 ${
-                    i === imageIndex ? "border-black" : "border-transparent"
-                  }`}
-                />
+                    className={`h-20 w-20 sm:h-24 sm:w-24 object-contain rounded cursor-pointer border-2 ${
+                      i === imageIndex ? "border-black" : "border-transparent"
+                    }`}
+                  />
+                </a>
               ))}
             </div>
           </div>
@@ -438,14 +454,21 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
                 }
                 className="cursor-pointer bg-gray-50 rounded-xl p-4 text-black hover:scale-105 transition"
               >
-                <Image
-                  src={rp.ImageUrl1 || ''}
-                  alt={rp.Description}
-                  width={300}
-                  height={300}
-                  quality={50}
-                  className="h-36 sm:h-44 lg:h-48 w-full object-contain mb-3"
-                />
+                <a
+                  href={rp.ImageUrl1 || ''}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  <Image
+                    src={rp.ImageUrl1 || ''}
+                    alt={rp.Description}
+                    width={300}
+                    height={300}
+                    quality={50}
+                    className="h-36 sm:h-44 lg:h-48 w-full object-contain mb-3"
+                  />
+                </a>
                 <p className="font-semibold text-sm">{rp.Description}</p>
                 <p className="font-bold mt-1">₹{rp.Price}</p>
               </div>
@@ -486,14 +509,21 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
     className="fixed inset-0 z-50 bg-black flex items-center justify-center"
     onClick={() => setZoomImage(null)}
   >
-    <Image
-      src={zoomImage}
-      alt="Zoomed product"
-      width={1200}
-      height={1200}
-      quality={75}
-      className="max-w-full max-h-full object-contain"
-    />
+    <a
+      href={zoomImage}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.preventDefault()}
+    >
+      <Image
+        src={zoomImage}
+        alt="Zoomed product"
+        width={1200}
+        height={1200}
+        quality={75}
+        className="max-w-full max-h-full object-contain"
+      />
+    </a>
   </div>
 )}
 
