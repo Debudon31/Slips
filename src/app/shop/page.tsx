@@ -5,7 +5,7 @@ import Image from "next/image";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "@/firebase";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 type Product = {
   ID: number;
@@ -26,6 +26,7 @@ function ShopContent() {
   const [page, setPage] = useState(0);
   const params = useSearchParams();
   const search = params.get("search")?.toLowerCase() || "";
+  const [searchInput, setSearchInput] = useState(search);
 
   const formatCurrency = (n: number) => {
     try {
@@ -53,6 +54,14 @@ function ShopContent() {
     setPage(0);
   }, [filter, search, sort]);
 
+  // Auto-set filter to "Relevant" when search query is present
+  useEffect(() => {
+    if (search) {
+      setFilter("Relevant");
+      setSearchInput(search);
+    }
+  }, [search]);
+
   // Persist last applied filter so product -> back can restore it
   useEffect(() => {
     try {
@@ -77,8 +86,18 @@ function ShopContent() {
   }, [params]);
 
   const filtered = products.filter(p => {
-    if (filter && p.Product !== filter) return false;
-    if (search && !p.Description.toLowerCase().includes(search)) return false;
+    // If "Relevant" filter is selected, only show search results
+    if (filter === "Relevant") {
+      if (search && !p.Description.toLowerCase().includes(search)) return false;
+      return true;
+    }
+    
+    // If a specific category is selected, only show that category (ignore search)
+    if (filter && filter !== "Relevant") {
+      return p.Product === filter;
+    }
+    
+    // No filter selected (All Categories) - show all products (ignore search)
     return true;
   });
 
@@ -113,9 +132,48 @@ function ShopContent() {
     );
   }
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchInput.trim()) {
+      window.location.href = `/shop?search=${encodeURIComponent(searchInput.trim())}`;
+    } else {
+      window.location.href = '/shop';
+    }
+  };
+
   return (
     <div className="bg-white min-h-screen">
       <main className="px-4 pt-2 pb-8 max-w-6xl mx-auto">
+        {/* Search Bar */}
+        <div className="mb-6 max-w-2xl mx-auto">
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search for products..."
+              className="w-full px-4 py-3 text-base border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none text-black placeholder-gray-500"
+            />
+            <button
+              type="submit"
+              className="absolute right-3 top-3 text-gray-400 hover:text-blue-500"
+            >
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"
+                />
+              </svg>
+            </button>
+          </form>
+        </div>
         {/* Mobile floating filter button (hidden on desktop) */}
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-[9999] md:hidden">
           <button
@@ -163,9 +221,17 @@ function ShopContent() {
 
                     {categoryOpen && (
                       <div className="mt-2 bg-gray-50 border border-gray-100 rounded-md p-2 max-h-48 overflow-auto">
+                        {search && (
+                          <button
+                            onClick={() => { setFilter("Relevant"); setCategoryOpen(false); }}
+                            className={`w-full text-left px-2 py-1 rounded-md text-sm ${filter === "Relevant" ? "bg-black text-white" : "text-gray-800 hover:bg-gray-100"}`}
+                          >
+                            Relevant
+                          </button>
+                        )}
                         <button
                           onClick={() => { setFilter(null); setCategoryOpen(false); }}
-                          className={`w-full text-left px-2 py-1 rounded-md text-sm ${filter === null ? "bg-black text-white" : "text-gray-800 hover:bg-gray-100"}`}
+                          className={`w-full text-left px-2 py-1 rounded-md text-sm ${filter === null ? "bg-black text-white" : "text-gray-800 hover:bg-gray-100"} ${search ? "mt-1" : ""}`}
                         >
                           All Categories
                         </button>
@@ -260,6 +326,21 @@ function ShopContent() {
 
             {categoryOpen && (
               <div className="absolute mt-2 left-0 bg-white border border-gray-100 rounded-md shadow-lg p-2 w-56 max-h-56 overflow-auto z-30">
+                {search && (
+                  <button
+                    onClick={() => {
+                      setFilter("Relevant");
+                      setCategoryOpen(false);
+                    }}
+                    className={`w-full text-left px-2 py-1 rounded-md text-sm ${
+                      filter === "Relevant"
+                        ? "bg-black text-white"
+                        : "text-gray-800 hover:bg-gray-100"
+                    }`}
+                  >
+                    Relevant
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setFilter(null);
@@ -269,7 +350,7 @@ function ShopContent() {
                     filter === null
                       ? "bg-black text-white"
                       : "text-gray-800 hover:bg-gray-100"
-                  }`}
+                  } ${search ? "mt-1" : ""}`}
                 >
                   All Categories
                 </button>

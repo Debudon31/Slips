@@ -147,7 +147,11 @@ function NavbarContent() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      performSearch(searchQuery.trim());
+      // Close search menu and navigate to shop with search query
+      setSearchMenuOpen(false);
+      setSearchQuery("");
+      setSearchResults([]);
+      router.push(`/shop?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
