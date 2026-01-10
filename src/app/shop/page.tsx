@@ -27,6 +27,12 @@ function ShopContent() {
   const params = useSearchParams();
   const search = params.get("search")?.toLowerCase() || "";
   const [searchInput, setSearchInput] = useState(search);
+  const [userEditedSearch, setUserEditedSearch] = useState(false);
+  // activeSearch prefers the live input (typing). If the user has edited the input
+  // we do not fall back to the URL `search` param when the input is empty.
+  const activeSearch = (searchInput && searchInput.trim() !== "")
+    ? searchInput.toLowerCase()
+    : (!userEditedSearch ? search : "");
 
   const formatCurrency = (n: number) => {
     try {
@@ -52,15 +58,27 @@ function ShopContent() {
   // reset page when filters/search/sort change
   useEffect(() => {
     setPage(0);
-  }, [filter, search, sort]);
+  }, [filter, searchInput, search, sort]);
 
-  // Auto-set filter to "Relevant" when search query is present
+  // Auto-set filter to "Relevant" when search query is present from URL.
+  // If the user has already edited the search input, prefer their input instead.
   useEffect(() => {
-    if (search) {
+    if (search && !userEditedSearch) {
       setFilter("Relevant");
       setSearchInput(search);
+      setUserEditedSearch(false);
     }
-  }, [search]);
+  }, [search, userEditedSearch]);
+
+  // When user types in the search input, show Relevant results immediately.
+  // If the user cleared the input (and they edited it), clear the Relevant filter.
+  useEffect(() => {
+    if (searchInput && searchInput.trim() !== "") {
+      setFilter("Relevant");
+    } else if (userEditedSearch && (!searchInput || searchInput.trim() === "")) {
+      setFilter(null);
+    }
+  }, [searchInput, userEditedSearch]);
 
   // Persist last applied filter so product -> back can restore it
   useEffect(() => {
@@ -88,15 +106,15 @@ function ShopContent() {
   const filtered = products.filter(p => {
     // If "Relevant" filter is selected, only show search results
     if (filter === "Relevant") {
-      if (search && !p.Description.toLowerCase().includes(search)) return false;
+      if (activeSearch && !p.Description.toLowerCase().includes(activeSearch)) return false;
       return true;
     }
-    
+
     // If a specific category is selected, only show that category (ignore search)
     if (filter && filter !== "Relevant") {
       return p.Product === filter;
     }
-    
+
     // No filter selected (All Categories) - show all products (ignore search)
     return true;
   });
@@ -150,7 +168,7 @@ function ShopContent() {
             <input
               type="text"
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
+              onChange={(e) => { setUserEditedSearch(true); setSearchInput(e.target.value); }}
               placeholder="Search for products..."
               className="w-full px-4 py-3 text-base border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none text-black placeholder-gray-500"
             />
