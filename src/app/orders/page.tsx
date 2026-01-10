@@ -226,9 +226,16 @@ export default function OrdersPage() {
                     </p>
                   </div>
 
-                  <span className="px-4 py-1 rounded-full bg-gray-100 border border-gray-200 text-gray-800 font-medium capitalize w-fit">
-                    {order.status}
-                  </span>
+                  <div className="flex gap-2 flex-wrap">
+                    <span className="px-4 py-1 rounded-full bg-gray-100 border border-gray-200 text-gray-800 font-medium capitalize w-fit">
+                      {order.status}
+                    </span>
+                    {(order as any).cod && (order as any).paymentStatus === 'pending' && (
+                      <span className="px-4 py-1 rounded-full bg-yellow-100 border border-yellow-200 text-yellow-800 font-medium text-sm w-fit">
+                        Payment Pending
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Tracking ID */}

@@ -84,6 +84,7 @@ function CheckoutContent() {
   const [discountCode, setDiscountCode] = useState("");
   const [discountCodeStatus, setDiscountCodeStatus] = useState<"idle"|"valid"|"invalid"|"checking">("idle");
   const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [codSelected, setCodSelected] = useState<boolean>(false);
   const searchParams = useSearchParams();
   const buyNowParam = searchParams.get("buyNow");
   const [isBuyNow, setIsBuyNow] = useState(false);
@@ -257,6 +258,8 @@ if (storedBuyNow) {
 
   const discountAmount = discountCodeStatus === "valid" && discountPercent > 0 ? Math.round(grandTotal * (discountPercent / 100)) : 0;
   const discountedTotal = grandTotal - discountAmount;
+  const COD_FEE = 50;
+  const codTotal = discountedTotal + (codSelected ? COD_FEE : 0);
 
   const handleInputChange = (field: keyof CustomerDetails, value: string) => {
     if (field === "phone") {
@@ -354,6 +357,8 @@ if (storedBuyNow) {
             status: "placed",
             trackingId: "",
             createdAt: serverTimestamp(),
+            cod: false,
+            paymentStatus: "completed",
           };
 
           const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
@@ -455,6 +460,101 @@ if (storedBuyNow) {
       rzp.open();
     } catch (error) {
       console.error("Error opening Razorpay:", error);
+      setOrderStatus("failed");
+    }
+  };
+
+  const handleCOD = async () => {
+    if (!isFormValid()) {
+      alert("Please fill all required details.");
+      return;
+    }
+
+    setOrderStatus("processing");
+
+    try {
+      const orderData = {
+        items: items.map(item => ({
+          ID: item.ID,
+          Quantity: item.Quantity,
+          Size: item.Size,
+          product: inventoryMap[String(item.ID)],
+          ...(item.isCustomized && {
+            isCustomized: true,
+            customizationText: item.customizationText,
+            customPrice: item.customPrice || 0
+          })
+        })),
+        customer: customerDetails,
+        total: codTotal,
+        cod: true,
+        discountCode: discountCodeStatus === "valid" ? discountCode : "",
+        discountPercent: discountCodeStatus === "valid" ? discountPercent : 0,
+        discountAmount: discountCodeStatus === "valid" ? discountAmount : 0,
+        createdAt: serverTimestamp(),
+        userId: user?.uid || null,
+        userEmail: user?.email || null,
+      };
+
+      const finalOrderData = {
+        ...orderData,
+        paymentId: null,
+        status: "placed",
+        trackingId: "",
+        paymentStatus: "pending",
+      };
+
+      const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
+      setOrderDetails({ ...finalOrderData, orderId: orderRef.id });
+      setOrderStatus("success");
+
+      // Send confirmation / invoice email
+      try {
+        const recipientEmail = customerDetails.email || user?.email || "";
+        if (recipientEmail) {
+          const emailOrderData = {
+            ...orderData,
+            paymentId: null,
+            status: "completed",
+            createdAt: new Date().toISOString(),
+          };
+
+          await fetch("/api/send-invoice", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ order: emailOrderData, orderId: orderRef.id, sendTo: recipientEmail }),
+          });
+        }
+      } catch (emailErr) {
+        console.error("Error sending confirmation email:", emailErr);
+      }
+
+      // Clear cart similar to payment flow
+      if (!isBuyNow) {
+        if (user && user.email) {
+          try {
+            const cartItemsToDelete = items.filter(item => item.docId);
+            await Promise.all(cartItemsToDelete.map(item => deleteDoc(firestoreDoc(db!, "Cart", item.docId!))));
+            Object.keys(cart).forEach((id) => {
+              const totalCount = cart[id] || 0;
+              for (let i = 0; i < totalCount; i++) removeItem(id);
+            });
+          } catch (error) {
+            console.error("Error clearing user cart:", error);
+          }
+        } else {
+          document.cookie = "guest_cart=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";
+          Object.keys(cart).forEach((id) => {
+            const totalCount = cart[id] || 0;
+            for (let i = 0; i < totalCount; i++) removeItem(id);
+          });
+        }
+      }
+
+      if (isBuyNow) sessionStorage.removeItem("buyNowItem");
+
+    } catch (err) {
+      console.error("Error placing COD order:", err);
       setOrderStatus("failed");
     }
   };
@@ -844,30 +944,103 @@ if (storedBuyNow) {
                     </div>
                   </div>
                 </div>
+                
+                {/* Payment method selection */}
+                <div className="border-t border-gray-200 pt-4 mb-4">
+                  <div className="text-sm font-semibold text-black mb-3">Payment Method</div>
+                  <div className="flex flex-col gap-3">
+                    <label className="flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all hover:border-black" style={{ borderColor: !codSelected ? '#000' : '#e5e7eb' }}>
+                      <input 
+                        type="radio" 
+                        name="payment" 
+                        checked={!codSelected} 
+                        onChange={() => setCodSelected(false)}
+                        className="w-4 h-4 text-black"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-semibold text-black">Online Payment</span>
+                        <p className="text-xs text-gray-500 mt-0.5">Pay securely with Razorpay</p>
+                      </div>
+                    </label>
+                    <label className="flex items-center gap-3 p-3 border-2 rounded-lg cursor-pointer transition-all hover:border-black" style={{ borderColor: codSelected ? '#000' : '#e5e7eb' }}>
+                      <input 
+                        type="radio" 
+                        name="payment" 
+                        checked={codSelected} 
+                        onChange={() => setCodSelected(true)}
+                        className="w-4 h-4 text-black"
+                      />
+                      <div className="flex-1">
+                        <span className="text-sm font-semibold text-black">Cash on Delivery</span>
+                        <p className="text-xs text-gray-500 mt-0.5">₹50 additional fee applies</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
 
-                <button
-                  onClick={handlePayment}
-                  disabled={!isFormValid() || orderStatus === "processing" || !razorpayLoaded}
-                  className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-200 transform ${
-                    isFormValid() && razorpayLoaded && orderStatus !== "processing"
-                      ? "bg-black text-white hover:bg-gray-800 hover:scale-105 shadow-lg"
-                      : "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  }`}
-                >
-                  {orderStatus === "processing" ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25"></circle>
-                        <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" className="opacity-75"></path>
-                      </svg>
-                      Processing...
-                    </span>
-                  ) : (
-                    discountAmount > 0
-                      ? `Pay ${formatCurrency(discountedTotal)}`
-                      : `Pay ${formatCurrency(grandTotal)}`
-                  )}
-                </button>
+                {/* Display COD fee when selected */}
+                {codSelected && (
+                  <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="flex justify-between text-sm text-gray-600 mb-1">
+                      <span>COD Fee</span>
+                      <span>{formatCurrency(COD_FEE)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-black text-lg">
+                      <span>Grand Total</span>
+                      <span>{formatCurrency(codTotal)}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Online Payment button */}
+                {!codSelected && (
+                  <button
+                    onClick={handlePayment}
+                    disabled={!isFormValid() || orderStatus === "processing" || !razorpayLoaded}
+                    className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-200 transform ${
+                      isFormValid() && razorpayLoaded && orderStatus !== "processing"
+                        ? "bg-black text-white hover:bg-gray-800 hover:scale-105 shadow-lg"
+                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    }`}
+                  >
+                    {orderStatus === "processing" ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25"></circle>
+                          <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" className="opacity-75"></path>
+                        </svg>
+                        Processing...
+                      </span>
+                    ) : (
+                      `Pay ${formatCurrency(discountedTotal)}`
+                    )}
+                  </button>
+                )}
+
+                {/* COD button */}
+                {codSelected && (
+                  <button
+                    onClick={handleCOD}
+                    disabled={!isFormValid() || orderStatus === "processing"}
+                    className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-200 transform ${
+                      isFormValid() && orderStatus !== "processing"
+                        ? "bg-black text-white hover:bg-gray-800 hover:scale-105 shadow-lg"
+                        : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    }`}
+                  >
+                    {orderStatus === "processing" ? (
+                      <span className="flex items-center justify-center gap-2">
+                        <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25"></circle>
+                          <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" className="opacity-75"></path>
+                        </svg>
+                        Processing...
+                      </span>
+                    ) : (
+                      `Place Order (COD) ${formatCurrency(codTotal)}`
+                    )}
+                  </button>
+                )}
                 
                 {!razorpayLoaded && (
                   <p className="text-xs text-gray-500 mt-3 text-center">Initializing secure payment...</p>

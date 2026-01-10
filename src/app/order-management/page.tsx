@@ -231,7 +231,7 @@ export default function OrderManagementPage() {
                 {/* Order Header */}
                 <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4 mb-4">
                   <div className="space-y-2">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-wrap">
                       <p className="font-bold text-lg text-white">
                         Order #{order.id.slice(-8).toUpperCase()}
                       </p>
@@ -242,6 +242,16 @@ export default function OrderManagementPage() {
                       >
                         {order.status}
                       </span>
+                      {(order as any).cod && (
+                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-orange-900 text-orange-200 border border-orange-700">
+                          COD
+                        </span>
+                      )}
+                      {(order as any).cod && (order as any).paymentStatus === 'pending' && (
+                        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-900 text-yellow-200 border border-yellow-700">
+                          Payment Pending
+                        </span>
+                      )}
                     </div>
                     <p className="text-sm text-gray-400">
                       Customer: {order.userEmail}
@@ -269,6 +279,31 @@ export default function OrderManagementPage() {
                         </option>
                       ))}
                     </select>
+                    
+                    {(order as any).cod && (
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs text-gray-400">Payment:</label>
+                        <select
+                          value={(order as any).paymentStatus || 'pending'}
+                          onChange={async (e) => {
+                            setUpdatingOrderId(order.id);
+                            try {
+                              const orderRef = doc(db!, "Orders", order.id);
+                              await updateDoc(orderRef, { paymentStatus: e.target.value });
+                            } catch (err) {
+                              console.error('Failed to update payment status');
+                            } finally {
+                              setUpdatingOrderId(null);
+                            }
+                          }}
+                          disabled={updatingOrderId === order.id}
+                          className="px-2 py-1 border border-gray-600 rounded text-xs bg-gray-800 text-white hover:bg-gray-700 disabled:opacity-50"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </div>
+                    )}
                     
                     {/* Tracking ID */}
                     <div className="flex flex-col items-end gap-1 w-full">

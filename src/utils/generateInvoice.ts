@@ -41,14 +41,17 @@ export function generateInvoice(order: any) {
     58
   );
 
+  const paymentMethod = order.cod ? "Cash on Delivery (COD)" : (order.paymentMethod ?? "Online Payment");
+  const paymentStatus = order.cod && order.paymentStatus === "pending" ? "Payment Pending (COD)" : (order.paymentStatus === "completed" ? "Paid" : (order.paymentStatus ?? "Paid"));
+
   doc.text(
-    `Payment Method: ${order.paymentMethod ?? "Online Payment"}`,
+    `Payment Method: ${paymentMethod}`,
     14,
     64
   );
 
   doc.text(
-    `Payment Status: ${order.paymentStatus ?? "Paid"}`,
+    `Payment Status: ${paymentStatus}`,
     14,
     70
   );
@@ -134,33 +137,46 @@ export function generateInvoice(order: any) {
   doc.setFont("helvetica", "normal");
   doc.text(`Subtotal: Rs. ${subtotal}`, 14, finalY + 10);
 
+  let yOffset = 10;
   if (discountAmount > 0) {
+    yOffset += 6;
     doc.text(
       `Discount (${discountPercent}%): -Rs. ${discountAmount}`,
       14,
-      finalY + 16
+      finalY + yOffset
     );
   }
 
+  if (order.cod) {
+    yOffset += 6;
+    doc.text(
+      `COD Fee: Rs. 50`,
+      14,
+      finalY + yOffset
+    );
+  }
+
+  yOffset += 8;
   doc.setFont("helvetica", "bold");
-  doc.text(`Grand Total: Rs. ${grandTotal}`, 14, finalY + 24);
+  doc.text(`Grand Total: Rs. ${grandTotal}`, 14, finalY + yOffset);
 
   /* ================= FOOTER INFO ================= */
- doc.setFont("helvetica", "normal");
+  const footerStartY = finalY + yOffset + 12;
+  doc.setFont("helvetica", "normal");
 
 /* Delivery info */
 doc.setFontSize(10);
 doc.text(
   "Estimated Delivery: 5-9 working days",
   14,
-  finalY + 36
+  footerStartY
 );
 
 /* Return policy */
 doc.text(
   "Easy returns within 7 days of delivery. Product must be unused and in original packaging.",
   14,
-  finalY + 44,
+  footerStartY + 8,
   { maxWidth: 180 }
 );
 
@@ -169,7 +185,7 @@ doc.text(
 doc.text(
   "Thank you for shopping with Otaku Ballerz.",
   14,
-  finalY + 54,
+  footerStartY + 18,
   { maxWidth: 180 }
 );
 
@@ -178,7 +194,7 @@ doc.setFontSize(9);
 doc.text(
   "For any queries regarding returns or delivery, please refer to our Refund Policy and Shipping Policy available on our website",
   14,
-  finalY + 66
+  footerStartY + 30
 );
 
 
