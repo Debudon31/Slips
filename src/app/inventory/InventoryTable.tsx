@@ -11,7 +11,7 @@ import {
   doc as firestoreDoc,
   serverTimestamp,
 } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 
 type Item = { id: string; [k: string]: any };
 
@@ -42,6 +42,9 @@ export default function InventoryTable() {
   const [editField, setEditField] = useState<string>("");
   const [editValue, setEditValue] = useState<string>("");
   const [editBoolValue, setEditBoolValue] = useState<boolean>(false);
+  const [editingImages, setEditingImages] = useState<boolean>(false);
+  const [editImageUrls, setEditImageUrls] = useState<string[]>([]);
+  const [uploadingEditImages, setUploadingEditImages] = useState<boolean>(false);
 
   // Add modal visibility and form state
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -119,6 +122,13 @@ export default function InventoryTable() {
     setEditField("");
     setEditValue("");
     setEditBoolValue(Boolean(item?.Customize));
+    setEditingImages(false);
+    const existingImages = [
+      item?.ImageUrl1,
+      item?.ImageUrl2,
+      item?.ImageUrl3
+    ].filter(Boolean);
+    setEditImageUrls(existingImages);
     setShowEditModal(true);
   }
 
@@ -134,20 +144,28 @@ export default function InventoryTable() {
     e?.preventDefault();
     if (!db) return setError("Firestore not initialized");
     if (!editItem || !editItem.id) return setError("No item selected for edit");
-    if (!editField) return setError("Please select a field to update");
+    if (!editField && !editingImages) return setError("Please select a field to update or edit images");
 
     try {
       const payload: any = {};
-      if (isBooleanField(editField)) {
-        payload[editField] = editBoolValue;
-      } else if (isNumericField(editField)) {
-        const num = Number(editValue);
-        if (Number.isNaN(num)) {
-          return setError("Please enter a valid number");
+      
+      if (editingImages) {
+        // Update image URLs
+        payload.ImageUrl1 = editImageUrls[0] || "";
+        payload.ImageUrl2 = editImageUrls[1] || "";
+        payload.ImageUrl3 = editImageUrls[2] || "";
+      } else if (editField) {
+        if (isBooleanField(editField)) {
+          payload[editField] = editBoolValue;
+        } else if (isNumericField(editField)) {
+          const num = Number(editValue);
+          if (Number.isNaN(num)) {
+            return setError("Please enter a valid number");
+          }
+          payload[editField] = num;
+        } else {
+          payload[editField] = editValue;
         }
-        payload[editField] = num;
-      } else {
-        payload[editField] = editValue;
       }
 
       await updateDoc(firestoreDoc(db!, "inventory", editItem.id), payload);
@@ -155,6 +173,8 @@ export default function InventoryTable() {
       setEditItem(null);
       setEditField("");
       setEditValue("");
+      setEditingImages(false);
+      setEditImageUrls([]);
       setError(null);
     } catch (e: any) {
       setError(String(e?.message ?? e));
@@ -294,74 +314,120 @@ export default function InventoryTable() {
                 Editing: <span className="font-medium text-slate-700">{editItem.Product ?? "Untitled"}</span> (ID: {editItem.ID ?? editItem.id})
               </div>
 
-              <div>
-                <label className="block text-xs text-slate-600">Field to edit</label>
-                <select
-                  className="mt-1 w-full rounded border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 text-black"
-                  value={editField}
-                  onChange={(e) => {
-                    const field = e.target.value;
-                    setEditField(field);
-                    if (!field) return;
-                    const currentVal = (editItem as any)[field];
-                    if (isBooleanField(field)) {
-                      setEditBoolValue(Boolean(currentVal));
-                    } else {
-                      setEditValue(currentVal != null ? String(currentVal) : "");
-                    }
+              {/* Toggle between field editing and image editing */}
+              <div className="flex gap-2 border-b pb-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingImages(false);
+                    setEditField("");
                   }}
+                  className={`px-3 py-1 text-xs rounded ${
+                    !editingImages
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
                 >
-                  <option value="">Select field</option>
-                  <option value="Product">Product</option>
-                  <option value="Description">Description</option>
-                  <option value="Price">Price</option>
-                  <option value="OriginalPrice">Original Price</option>
-                  <option value="customprice">Custom Price</option>
-                  <option value="Size">Size</option>
-                  <option value="Material">Material</option>
-                  <option value="CustomText">Custom Text</option>
-                  <option value="Customize">Customize</option>
-                  <option value="Tag">Tag</option>
-                  <option value="ImageUrl1">ImageUrl1</option>
-                  <option value="ImageUrl2">ImageUrl2</option>
-                  <option value="ImageUrl3">ImageUrl3</option>
-                </select>
+                  Edit Fields
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingImages(true);
+                    setEditField("");
+                  }}
+                  className={`px-3 py-1 text-xs rounded ${
+                    editingImages
+                      ? "bg-indigo-600 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  Edit Images
+                </button>
               </div>
 
-              {editField && (
-                <div>
-                  {isBooleanField(editField) ? (
-                    <div className="flex items-center gap-2 mt-2">
-                      <input
-                        type="checkbox"
-                        id="editCustomize"
-                        checked={editBoolValue}
-                        onChange={(e) => setEditBoolValue(e.target.checked)}
-                      />
-                      <label htmlFor="editCustomize" className="text-xs text-slate-600">
-                        {editBoolValue ? "Yes (true)" : "No (false)"}
-                      </label>
+              {editingImages ? (
+                <ImageEditSection
+                  category={editItem.Product || ""}
+                  imageUrls={editImageUrls}
+                  onImagesChange={setEditImageUrls}
+                  uploading={uploadingEditImages}
+                  setUploading={setUploadingEditImages}
+                  existingImageUrls={[
+                    editItem.ImageUrl1,
+                    editItem.ImageUrl2,
+                    editItem.ImageUrl3
+                  ].filter(Boolean)}
+                />
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs text-slate-600">Field to edit</label>
+                    <select
+                      className="mt-1 w-full rounded border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 text-black"
+                      value={editField}
+                      onChange={(e) => {
+                        const field = e.target.value;
+                        setEditField(field);
+                        if (!field) return;
+                        const currentVal = (editItem as any)[field];
+                        if (isBooleanField(field)) {
+                          setEditBoolValue(Boolean(currentVal));
+                        } else {
+                          setEditValue(currentVal != null ? String(currentVal) : "");
+                        }
+                      }}
+                    >
+                      <option value="">Select field</option>
+                      <option value="Product">Product</option>
+                      <option value="Description">Description</option>
+                      <option value="Price">Price</option>
+                      <option value="OriginalPrice">Original Price</option>
+                      <option value="customprice">Custom Price</option>
+                      <option value="Size">Size</option>
+                      <option value="Material">Material</option>
+                      <option value="CustomText">Custom Text</option>
+                      <option value="Customize">Customize</option>
+                      <option value="Tag">Tag</option>
+                    </select>
+                  </div>
+
+                  {editField && (
+                    <div>
+                      {isBooleanField(editField) ? (
+                        <div className="flex items-center gap-2 mt-2">
+                          <input
+                            type="checkbox"
+                            id="editCustomize"
+                            checked={editBoolValue}
+                            onChange={(e) => setEditBoolValue(e.target.checked)}
+                          />
+                          <label htmlFor="editCustomize" className="text-xs text-slate-600">
+                            {editBoolValue ? "Yes (true)" : "No (false)"}
+                          </label>
+                        </div>
+                      ) : (
+                        <>
+                          <label className="block text-xs text-slate-600 mt-2">New value</label>
+                          <input
+                            className="mt-1 w-full rounded border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 text-black"
+                            value={editValue}
+                            onChange={(e) => setEditValue(e.target.value)}
+                          />
+                        </>
+                      )}
                     </div>
-                  ) : (
-                    <>
-                      <label className="block text-xs text-slate-600 mt-2">New value</label>
-                      <input
-                        className="mt-1 w-full rounded border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200 text-black"
-                        value={editValue}
-                        onChange={(e) => setEditValue(e.target.value)}
-                      />
-                    </>
                   )}
-                </div>
+                </>
               )}
 
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
                   className="rounded bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-60"
-                  disabled={!editField}
+                  disabled={(!editField && !editingImages) || uploadingEditImages}
                 >
-                  Update
+                  {uploadingEditImages ? 'Uploading...' : 'Update'}
                 </button>
               </div>
             </form>
@@ -446,6 +512,267 @@ export default function InventoryTable() {
   );
 }
 
+// Image Edit Component with Drag & Drop and Old Image Deletion
+function ImageEditSection({
+  category,
+  imageUrls,
+  onImagesChange,
+  uploading,
+  setUploading,
+  existingImageUrls,
+}: {
+  category: string;
+  imageUrls: string[];
+  onImagesChange: (urls: string[]) => void;
+  uploading: boolean;
+  setUploading: (val: boolean) => void;
+  existingImageUrls: string[];
+}) {
+  const [dragActive, setDragActive] = useState(false);
+  const [uploadError, setUploadError] = useState<string>("");
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      await handleFiles(e.dataTransfer.files);
+    }
+  };
+
+  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    if (e.target.files && e.target.files.length > 0) {
+      await handleFiles(e.target.files);
+    }
+  };
+
+  // Delete old image from storage
+  const deleteOldImage = async (imageUrl: string) => {
+    if (!imageUrl || !storage) return;
+    try {
+      // Extract the path from the URL
+      const urlObj = new URL(imageUrl);
+      const pathMatch = urlObj.pathname.match(/\/o\/(.+)/);
+      if (pathMatch && pathMatch[1]) {
+        const decodedPath = decodeURIComponent(pathMatch[1]);
+        const imageRef = ref(storage!, decodedPath);
+        await deleteObject(imageRef);
+        console.log(`Deleted old image: ${decodedPath}`);
+      }
+    } catch (error) {
+      console.error("Error deleting old image:", error);
+      // Don't throw - we still want to proceed with the upload
+    }
+  };
+
+  const handleFiles = async (files: FileList) => {
+    if (!category) {
+      setUploadError("Please select a product category first");
+      return;
+    }
+
+    if (!storage) {
+      setUploadError("Storage not initialized");
+      return;
+    }
+
+    setUploadError("");
+    setUploading(true);
+
+    try {
+      const uploadPromises = Array.from(files).slice(0, 3 - imageUrls.length).map(async (file, index) => {
+        if (!file.type.startsWith("image/")) {
+          throw new Error(`${file.name} is not an image file`);
+        }
+
+        // Delete the old image at this position if it exists
+        const oldImageUrl = existingImageUrls[imageUrls.length + index];
+        if (oldImageUrl) {
+          await deleteOldImage(oldImageUrl);
+        }
+
+        // Create a unique filename
+        const timestamp = Date.now();
+        const randomStr = Math.random().toString(36).substring(7);
+        const extension = file.name.split(".").pop();
+        const filename = `${timestamp}_${randomStr}.${extension}`;
+
+        // Upload to storage in category folder
+        const storageRef = ref(storage!, `products/${category}/${filename}`);
+        await uploadBytes(storageRef, file);
+        const downloadURL = await getDownloadURL(storageRef);
+        return downloadURL;
+      });
+
+      const uploadedUrls = await Promise.all(uploadPromises);
+      onImagesChange([...imageUrls, ...uploadedUrls].slice(0, 3));
+    } catch (error: any) {
+      setUploadError(error.message || "Error uploading images");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeImage = async (index: number) => {
+    const imageUrl = imageUrls[index];
+    
+    // Delete from storage
+    await deleteOldImage(imageUrl);
+    
+    // Remove from state
+    const newUrls = imageUrls.filter((_, i) => i !== index);
+    onImagesChange(newUrls);
+  };
+
+  const handleImageDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleImageDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+  };
+
+  const handleImageDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleImageDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newUrls = [...imageUrls];
+    const draggedUrl = newUrls[draggedIndex];
+    newUrls.splice(draggedIndex, 1);
+    newUrls.splice(dropIndex, 0, draggedUrl);
+    
+    onImagesChange(newUrls);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleImageDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs text-slate-600">Product Images (up to 3)</label>
+      
+      {uploadError && (
+        <div className="text-xs text-red-600 bg-red-50 px-2 py-1 rounded">{uploadError}</div>
+      )}
+
+      {/* Preview uploaded images */}
+      {imageUrls.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs text-slate-500 italic">Drag images to reorder</div>
+          <div className="grid grid-cols-3 gap-2">
+            {imageUrls.map((url, index) => (
+              <div
+                key={index}
+                draggable
+                onDragStart={(e) => handleImageDragStart(e, index)}
+                onDragOver={(e) => handleImageDragOver(e, index)}
+                onDragLeave={handleImageDragLeave}
+                onDrop={(e) => handleImageDrop(e, index)}
+                onDragEnd={handleImageDragEnd}
+                className={`relative group cursor-move ${
+                  draggedIndex === index ? "opacity-50" : ""
+                } ${
+                  dragOverIndex === index && draggedIndex !== index
+                    ? "ring-2 ring-indigo-500"
+                    : ""
+                }`}
+              >
+                <img src={url} alt={`Upload ${index + 1}`} className="w-full h-24 object-cover rounded border border-slate-200" />
+                <div className="absolute top-1 left-1 bg-indigo-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">
+                  {index + 1}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeImage(index)}
+                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Upload area */}
+      {imageUrls.length < 3 && (
+        <div
+          className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+            dragActive
+              ? "border-indigo-500 bg-indigo-50"
+              : "border-slate-300 hover:border-indigo-400"
+          } ${!category ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => category && fileInputRef.current?.click()}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/*"
+            onChange={handleChange}
+            className="hidden"
+            disabled={!category || uploading}
+          />
+          <div className="space-y-1">
+            <svg className="mx-auto h-12 w-12 text-slate-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+              <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="text-sm text-slate-600">
+              {uploading ? (
+                <span className="font-medium text-indigo-600">Uploading...</span>
+              ) : (
+                <>
+                  <span className="font-medium text-indigo-600">Click to upload</span> or drag and drop
+                </>
+              )}
+            </div>
+            <p className="text-xs text-slate-500">PNG, JPG, GIF up to 10MB</p>
+            {!category && <p className="text-xs text-amber-600 font-medium">Select category first</p>}
+          </div>
+        </div>
+      )}
+      
+      <div className="text-xs text-slate-500">
+        {imageUrls.length} of 3 images uploaded
+      </div>
+    </div>
+  );
+}
+
 // Image Upload Component with Drag & Drop
 function ImageUploadSection({
   category,
@@ -463,6 +790,8 @@ function ImageUploadSection({
   const [dragActive, setDragActive] = useState(false);
   const [uploadError, setUploadError] = useState<string>("");
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -538,6 +867,44 @@ function ImageUploadSection({
     onImagesChange(newUrls);
   };
 
+  const handleImageDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleImageDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+  };
+
+  const handleImageDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleImageDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const newUrls = [...imageUrls];
+    const draggedUrl = newUrls[draggedIndex];
+    newUrls.splice(draggedIndex, 1);
+    newUrls.splice(dropIndex, 0, draggedUrl);
+    
+    onImagesChange(newUrls);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleImageDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
   return (
     <div className="space-y-2">
       <label className="block text-xs text-slate-600">Product Images (up to 3)</label>
@@ -548,19 +915,40 @@ function ImageUploadSection({
 
       {/* Preview uploaded images */}
       {imageUrls.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          {imageUrls.map((url, index) => (
-            <div key={index} className="relative group">
-              <img src={url} alt={`Upload ${index + 1}`} className="w-full h-24 object-cover rounded border border-slate-200" />
-              <button
-                type="button"
-                onClick={() => removeImage(index)}
-                className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+        <div className="space-y-2">
+          <div className="text-xs text-slate-500 italic">Drag images to reorder</div>
+          <div className="grid grid-cols-3 gap-2">
+            {imageUrls.map((url, index) => (
+              <div
+                key={index}
+                draggable
+                onDragStart={(e) => handleImageDragStart(e, index)}
+                onDragOver={(e) => handleImageDragOver(e, index)}
+                onDragLeave={handleImageDragLeave}
+                onDrop={(e) => handleImageDrop(e, index)}
+                onDragEnd={handleImageDragEnd}
+                className={`relative group cursor-move ${
+                  draggedIndex === index ? "opacity-50" : ""
+                } ${
+                  dragOverIndex === index && draggedIndex !== index
+                    ? "ring-2 ring-indigo-500"
+                    : ""
+                }`}
               >
-                ×
-              </button>
-            </div>
-          ))}
+                <img src={url} alt={`Upload ${index + 1}`} className="w-full h-24 object-cover rounded border border-slate-200" />
+                <div className="absolute top-1 left-1 bg-indigo-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">
+                  {index + 1}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeImage(index)}
+                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
