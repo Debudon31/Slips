@@ -153,6 +153,7 @@ export default function Home() {
               alt="Main panel"
               fill
               priority
+              unoptimized
               quality={100}
               sizes="100vw"
               className="object-cover w-full h-full"
