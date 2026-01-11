@@ -61,6 +61,7 @@ export default function InventoryTable() {
     Customize: boolean;
     OriginalPrice: string;
     customprice: string;
+    TopPick: boolean;
   };
   const [form, setForm] = useState<FormState>({
     Description: "",
@@ -75,6 +76,7 @@ export default function InventoryTable() {
     Customize: false,
     OriginalPrice: "",
     customprice: "",
+    TopPick: false,
   });
   const [uploadingImages, setUploadingImages] = useState<boolean>(false);
 
@@ -117,6 +119,18 @@ export default function InventoryTable() {
     }
   }
 
+  async function toggleTopPick(item: Item) {
+    if (!item.id) return setError('Document id missing');
+    try {
+      await updateDoc(firestoreDoc(db!, 'inventory', item.id), {
+        TopPick: !item.TopPick
+      });
+      setError(null);
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+    }
+  }
+
   function openEditModal(item: Item) {
     setEditItem(item);
     setEditField("");
@@ -137,7 +151,7 @@ export default function InventoryTable() {
   }
 
   function isBooleanField(field: string) {
-    return ["Customize"].includes(field);
+    return ["Customize", "TopPick"].includes(field);
   }
 
   async function handleEditSubmit(e?: React.FormEvent) {
@@ -209,6 +223,7 @@ export default function InventoryTable() {
         Tag: form.Tag || "",
         CustomText: form.CustomText || "",
         Customize: !!form.Customize,
+        TopPick: !!form.TopPick,
         OriginalPrice: form.OriginalPrice ? Number(form.OriginalPrice) : undefined,
         customprice: form.customprice ? Number(form.customprice) : undefined,
         createdAt: serverTimestamp(),
@@ -217,7 +232,7 @@ export default function InventoryTable() {
       Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
       await addDoc(collection(db!, 'inventory'), payload);
       setShowAddModal(false);
-      setForm({ Description: "", ID: "", ImageUrls: [], Material: "", Price: "", Product: "", Size: "M", Tag: "", CustomText: "", Customize: false, OriginalPrice: "", customprice: "" });
+      setForm({ Description: "", ID: "", ImageUrls: [], Material: "", Price: "", Product: "", Size: "M", Tag: "", CustomText: "", Customize: false, OriginalPrice: "", customprice: "", TopPick: false });
       setError(null);
     } catch (e: any) {
       setError(String(e?.message ?? e));
@@ -243,7 +258,27 @@ export default function InventoryTable() {
             const tags = (it?.Tag ?? "").toString().split(";").map((t: string) => t.trim()).filter(Boolean);
             const img = it?.ImageUrl1 || it?.ImageUrl2 || it?.ImageUrl3 || "/ob.png";
             return (
-              <div key={it.id ?? it.ID ?? it.Product} className="relative flex gap-4 rounded-lg border p-4 bg-slate-50 border-slate-200 shadow-sm">
+              <div key={it.id ?? it.ID ?? it.Product} className="relative flex gap-4 rounded-lg border p-4 bg-slate-50 border-slate-200 shadow-sm group">
+                {it?.TopPick && (
+                  <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-black text-xs font-bold px-2 py-1 rounded">
+                    ⭐ TOP PICK
+                  </div>
+                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleTopPick(it);
+                  }}
+                  aria-label={it?.TopPick ? "Remove from Top Picks" : "Set as Top Pick"}
+                  className={`absolute top-2 left-2 z-20 rounded px-2 py-1 text-xs font-medium transition-opacity ${
+                    it?.TopPick 
+                      ? 'bg-yellow-400 text-black border border-yellow-500 opacity-100' 
+                      : 'bg-white/90 text-yellow-600 border border-yellow-200 opacity-0 group-hover:opacity-100'
+                  }`}
+                  title={it?.TopPick ? "Click to remove from Top Picks" : "Click to set as Top Pick"}
+                >
+                  {it?.TopPick ? '⭐ Featured' : '☆ Set Top Pick'}
+                </button>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -278,6 +313,7 @@ export default function InventoryTable() {
                     <div className="text-sm"><strong className="text-slate-600">Material:</strong> {it?.Material ?? "-"}</div>
                     <div className="text-sm"><strong className="text-slate-600">Custom Text:</strong> {it?.CustomText ?? "-"}</div>
                     <div className="text-sm"><strong className="text-slate-600">Customize:</strong> {it?.Customize ? "Yes" : "No"}</div>
+                    <div className="text-sm"><strong className="text-slate-600">Top Pick:</strong> {it?.TopPick ? "✓ Yes" : "No"}</div>
                   </div>
                 </div>
               </div>
@@ -388,6 +424,7 @@ export default function InventoryTable() {
                       <option value="Material">Material</option>
                       <option value="CustomText">Custom Text</option>
                       <option value="Customize">Customize</option>
+                      <option value="TopPick">Top Pick</option>
                       <option value="Tag">Tag</option>
                     </select>
                   </div>
@@ -498,6 +535,10 @@ export default function InventoryTable() {
               <div className="flex items-center gap-2">
                 <input type="checkbox" id="customize" checked={form.Customize} onChange={e => updateForm('Customize', e.target.checked)} />
                 <label htmlFor="customize" className="text-xs text-slate-600">Customize</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input type="checkbox" id="topPick" checked={form.TopPick} onChange={e => updateForm('TopPick', e.target.checked)} />
+                <label htmlFor="topPick" className="text-xs text-slate-600">Top Pick</label>
               </div>
               <div className="flex justify-end">
                 <button type="submit" className="rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-50" disabled={uploadingImages}>

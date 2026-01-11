@@ -19,6 +19,7 @@ type Product = {
   Price: number;
   OriginalPrice?: number;
   Product: string;
+  TopPick?: boolean;
 };
 
 export default function Home() {
@@ -249,7 +250,7 @@ export default function Home() {
           </h2>
           <div className="overflow-hidden">
             <div className="flex gap-6 overflow-x-auto scrollbar-hide snap-x snap-mandatory lg:grid lg:grid-cols-3 lg:gap-8">
-              {products.slice(0, 6).map((p) => (
+              {products.filter(p => p.TopPick).slice(0, 6).map((p) => (
                 <Link
                   key={p.ID}
                   href={`/product/${encodeURIComponent(p.Description)}`}
