@@ -34,6 +34,19 @@ export default function Home() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
+  const [heroSrc, setHeroSrc] = useState<string>("/mainpanel1.png");
+  const [isMobile, setIsMobile] = useState<boolean>(false);
+
+  useEffect(() => {
+    const updateHero = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobile(mobile);
+      setHeroSrc(mobile ? "/mobilepanel.png" : "/mainpanel1.png");
+    };
+    updateHero();
+    window.addEventListener("resize", updateHero);
+    return () => window.removeEventListener("resize", updateHero);
+  }, []);
 
   // Fetch inventory
   useEffect(() => {
@@ -146,17 +159,30 @@ export default function Home() {
           heroSection.isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
         }`}
       >
-        <Link href="/shop" aria-label="Shop" className="block w-full h-screen">
-          <div className="relative w-full h-screen">
-            <Image
-              src="/mainpanel1.png"
-              alt="Main panel"
-              fill
-              priority
-              quality={100}
-              sizes="100vw"
-              className="object-cover w-full h-full"
-            />
+        <Link href="/shop" aria-label="Shop" className={`block w-full ${isMobile ? '' : 'h-screen'}`}>
+          <div className={`relative w-full ${isMobile ? '' : 'h-screen'}`}>
+            {isMobile ? (
+              <Image
+                src={heroSrc}
+                alt="Main panel"
+                width={800}
+                height={600}
+                priority
+                quality={100}
+                sizes="100vw"
+                className="object-contain w-full h-auto"
+              />
+            ) : (
+              <Image
+                src={heroSrc}
+                alt="Main panel"
+                fill
+                priority
+                quality={100}
+                sizes="100vw"
+                className="object-cover w-full h-full"
+              />
+            )}
           </div>
         </Link>
       </section>
