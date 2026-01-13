@@ -112,6 +112,10 @@ function ShopContent() {
 
     // If a specific category is selected, only show that category (ignore search)
     if (filter && filter !== "Relevant") {
+      // Show both Streetwear and Basketball products when Streetwear filter is selected
+      if (filter === "Streetwear") {
+        return p.Product === "Streetwear" || p.Product === "Basketball";
+      }
       return p.Product === filter;
     }
 
@@ -130,8 +134,9 @@ function ShopContent() {
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const paginated = sorted.slice(page * pageSize, (page + 1) * pageSize);
 
-  const defaultCategories = ["Football", "Basketball", "Anime", "Korean"];
-  const categories = Array.from(new Set([...defaultCategories, ...products.map(p => p.Product)]));
+  const defaultCategories = ["Football", "Streetwear", "Anime", "Korean"];
+  // Exclude Basketball from filters - it's shown under Streetwear
+  const categories = Array.from(new Set([...defaultCategories, ...products.map(p => p.Product)])).filter(c => c !== "Basketball");
 
   if (loading) {
     return (

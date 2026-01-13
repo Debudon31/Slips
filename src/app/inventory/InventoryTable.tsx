@@ -487,7 +487,7 @@ export default function InventoryTable() {
                   <option value="">Select Category</option>
                   <option value="Football">Football</option>
                   <option value="Anime">Anime</option>
-                  <option value="Basketball">Basketball</option>
+                  <option value="Streetwear">Streetwear</option>
                   <option value="Korean">Korean</option>
                 </select>
               </div>

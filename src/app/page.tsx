@@ -74,7 +74,7 @@ export default function Home() {
   }, {});
 
   // Show four main categories once
-  const categories = ["Football", "Basketball", "Anime", "Korean"];
+  const categories = ["Football", "Streetwear", "Anime", "Korean"];
 
   const textReviews = [
     {
@@ -205,7 +205,7 @@ export default function Home() {
             {categories.map(cat => {
               const images: Record<string, string> = {
                 Football: "https://i.pinimg.com/736x/7a/b1/5b/7ab15bd731a215d7be21987ce3041775.jpg",
-                Basketball: "https://i.pinimg.com/1200x/ad/84/a4/ad84a433894d87f17eb1f72c7c6699da.jpg",
+                Streetwear: "https://i.pinimg.com/1200x/ad/84/a4/ad84a433894d87f17eb1f72c7c6699da.jpg",
                 Anime: "https://i.pinimg.com/736x/2f/de/98/2fde98c959b414caa067d09154c8f86b.jpg",
                 Korean: "https://i.pinimg.com/736x/2c/41/a6/2c41a6442edacaf01209de497a5c608d.jpg"
               };
