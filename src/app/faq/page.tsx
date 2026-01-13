@@ -1,13 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import FAQModal from "@/components/FAQModal";
+import { trackLead, trackCustomEvent } from "@/utils/metaPixel";
 
 export default function FAQPage() {
   const router = useRouter();
 
   const [askDirect, setAskDirect] = useState(true);
+
+  useEffect(() => {
+    // Track FAQ page view
+    trackCustomEvent('ViewFAQPage', {
+      page_name: 'FAQ',
+      content_category: 'support'
+    });
+  }, []);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -28,6 +38,12 @@ export default function FAQPage() {
       });
 
       if (res.ok) {
+        // Track Lead event with Meta Pixel
+        trackLead({
+          content_name: 'FAQ Contact Form',
+          content_category: 'contact'
+        });
+        
         setSent("Message sent — we'll get back to you soon.");
         setName("");
         setEmail("");

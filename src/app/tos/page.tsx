@@ -1,9 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { trackCustomEvent } from "@/utils/metaPixel";
 
 export default function TermsAndConditionsPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    // Track Terms of Service page view
+    trackCustomEvent('ViewTermsOfService', {
+      page_name: 'Terms of Service',
+      content_category: 'policy'
+    });
+  }, []);
 
   return (
     <div className="px-4 py-10 md:px-10 md:py-14 text-black flex justify-center">

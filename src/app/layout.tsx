@@ -6,6 +6,7 @@ import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { SearchProvider } from "@/context/SearchContext";
+import MetaPixel from "@/components/MetaPixel";
 
 
 const montserrat = Montserrat({
@@ -128,9 +129,18 @@ export default function RootLayout({
         <link rel="icon" href="/ob.png" />
       </head>
       <body className={`${montserrat.variable} font-montserrat antialiased bg-white text-gray-900`}>
+        <noscript>
+          <img
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            src="https://www.facebook.com/tr?id=1539227623859764&ev=PageView&noscript=1"
+          />
+        </noscript>
         <AuthProvider>
           <CartProvider>
             <SearchProvider>
+              <MetaPixel />
               <Marquee />
               <Navbar />
               {children}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackLead } from "@/utils/metaPixel";
 
 type Props = {
   open: boolean;
@@ -64,6 +65,12 @@ export default function FAQModal({ open, onClose, asPage }: Props) {
       });
 
       if (res.ok) {
+        // Track Lead event with Meta Pixel
+        trackLead({
+          content_name: 'FAQ Modal Contact Form',
+          content_category: 'contact'
+        });
+        
         setSent("Message sent — we'll get back to you soon.");
         setName("");
         setSubject("");

@@ -1,9 +1,19 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { trackCustomEvent } from "@/utils/metaPixel";
 
 export default function RefundPolicyPage() {
   const router = useRouter();
+
+  useEffect(() => {
+    // Track Refund Policy page view
+    trackCustomEvent('ViewRefundPolicy', {
+      page_name: 'Refund Policy',
+      content_category: 'policy'
+    });
+  }, []);
 
   return (
     <div className="px-4 py-10 md:px-10 md:py-14 text-black flex justify-center">

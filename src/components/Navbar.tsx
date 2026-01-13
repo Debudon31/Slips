@@ -11,6 +11,7 @@ import { auth, db } from "@/firebase";
 import { useAdmin } from "@/hooks/useAdmin";
 import Dropdown from "@/components/Dropdown";
 import { collection, query, where, getDocs } from "firebase/firestore";
+import { trackSearch } from "@/utils/metaPixel";
 
 function NavbarContent() {
   const router = useRouter();
@@ -147,6 +148,11 @@ function NavbarContent() {
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      // Track Search event with Meta Pixel
+      trackSearch({
+        search_string: searchQuery.trim()
+      });
+      
       // Close search menu and navigate to shop with search query
       setSearchMenuOpen(false);
       setSearchQuery("");

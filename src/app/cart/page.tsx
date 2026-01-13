@@ -22,6 +22,7 @@ import {
   readGuestCartFromCookie,
   writeGuestCartToCookie,
 } from "@/context/CartContext";
+import { trackProductAddedToCart } from "@/utils/metaPixel";
 
 type CartItem = {
   docId?: string;
@@ -271,6 +272,14 @@ postAuthHandled.current = true;
           UserMail: user.email,
           AddedOn: new Date().toISOString(),
         });
+        
+        // Track AddToCart event with Meta Pixel
+        trackProductAddedToCart(
+          prod.ID,
+          prod.Product || prod.Description || 'Product',
+          Number(prod.Price || 0),
+          qty
+        );
       } else {
         // User not logged in - require login
         sessionStorage.setItem(

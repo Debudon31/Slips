@@ -17,6 +17,7 @@ import { db } from "@/firebase";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useRef } from "react";
+import { trackProductView, trackProductAddedToCart } from "@/utils/metaPixel";
 
 type Product = {
   ID: number;
@@ -65,7 +66,16 @@ useEffect(() => {
 
       const snap = await getDocs(q);
       if (!snap.empty) {
-        setProduct(snap.docs[0].data() as Product);
+        const productData = snap.docs[0].data() as Product;
+        setProduct(productData);
+        
+        // Track product view with Meta Pixel
+        trackProductView(
+          productData.ID,
+          productData.Product,
+          productData.Description,
+          productData.Price
+        );
       }
 
       setLoading(false);
@@ -175,6 +185,14 @@ useEffect(() => {
   for (let i = 0; i < quantity; i++) {
     addItem(String(product.ID));
   }
+
+  // Track AddToCart event with Meta Pixel
+  trackProductAddedToCart(
+    product.ID,
+    product.Product,
+    product.Price,
+    quantity
+  );
 
   // Show toast notification
   setShowToast(true);

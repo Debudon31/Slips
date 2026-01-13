@@ -16,6 +16,7 @@ import {
   deleteDoc,
   doc as firestoreDoc,
 } from "firebase/firestore";
+import { trackInitiateCheckout, trackPurchase } from "@/utils/metaPixel";
 
 // Types
 type CartItem = {
@@ -248,6 +249,30 @@ if (storedBuyNow) {
     fetchChunks();
   }, [items]);
 
+  // Track InitiateCheckout when items and inventory are loaded
+  useEffect(() => {
+    if (items.length > 0 && Object.keys(inventoryMap).length > 0) {
+      const contents = items.map(item => ({
+        id: String(item.ID),
+        quantity: item.Quantity,
+        item_price: inventoryMap[String(item.ID)]?.Price || 0
+      }));
+      
+      const totalValue = items.reduce((sum, it) => {
+        const price = inventoryMap[String(it.ID)]?.Price || 0;
+        return sum + (price * it.Quantity);
+      }, 0);
+
+      trackInitiateCheckout({
+        content_ids: items.map(item => String(item.ID)),
+        contents: contents,
+        num_items: items.reduce((sum, it) => sum + it.Quantity, 0),
+        value: totalValue,
+        currency: 'INR'
+      });
+    }
+  }, [items, inventoryMap]);
+
   const grandTotal = items.reduce((sum, it) => {
     const basePrice = inventoryMap[String(it.ID)]?.Price != null ? Number(inventoryMap[String(it.ID)].Price) : 0;
     const customPrice = it.isCustomized && it.customPrice ? Number(it.customPrice) : 0;
@@ -364,6 +389,23 @@ if (storedBuyNow) {
 
           const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
           setOrderDetails({ ...finalOrderData, orderId: orderRef.id });
+          
+          // Track Purchase event with Meta Pixel
+          const purchaseContents = items.map(item => ({
+            id: String(item.ID),
+            quantity: item.Quantity,
+            item_price: inventoryMap[String(item.ID)]?.Price || 0
+          }));
+          
+          trackPurchase({
+            content_ids: items.map(item => String(item.ID)),
+            contents: purchaseContents,
+            content_type: 'product',
+            value: discountedTotal,
+            currency: 'INR',
+            num_items: items.reduce((sum, it) => sum + it.Quantity, 0)
+          });
+          
           setOrderStatus("success");
           // Send confirmation / invoice email to the checkout email
           try {
@@ -520,6 +562,23 @@ if (storedBuyNow) {
 
             const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
             setOrderDetails({ ...finalOrderData, orderId: orderRef.id });
+            
+            // Track Purchase event with Meta Pixel (COD)
+            const purchaseContents = items.map(item => ({
+              id: String(item.ID),
+              quantity: item.Quantity,
+              item_price: inventoryMap[String(item.ID)]?.Price || 0
+            }));
+            
+            trackPurchase({
+              content_ids: items.map(item => String(item.ID)),
+              contents: purchaseContents,
+              content_type: 'product',
+              value: codTotal,
+              currency: 'INR',
+              num_items: items.reduce((sum, it) => sum + it.Quantity, 0)
+            });
+            
             setOrderStatus("success");
 
             // Send confirmation / invoice email

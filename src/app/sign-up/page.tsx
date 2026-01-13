@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/firebase";
+import { trackCompleteRegistration } from "@/utils/metaPixel";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -51,6 +52,13 @@ export default function SignUpPage() {
       if (!auth) throw new Error("Auth not initialized");
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await addUserToFirestore(userCredential.user.uid, email);
+      
+      // Track CompleteRegistration with Meta Pixel
+      trackCompleteRegistration({
+        content_name: 'Email Sign Up',
+        status: 'completed'
+      });
+      
       handlePostAuthRedirect();
     } catch (err: any) {
       setError(err.message || "Failed to create account");
@@ -72,6 +80,13 @@ export default function SignUpPage() {
         userCredential.user.email || "",
         userCredential.user.displayName || undefined
       );
+      
+      // Track CompleteRegistration with Meta Pixel
+      trackCompleteRegistration({
+        content_name: 'Google Sign Up',
+        status: 'completed'
+      });
+      
       handlePostAuthRedirect();
     } catch (err: any) {
       setError(err.message || "Failed to sign up with Google");
