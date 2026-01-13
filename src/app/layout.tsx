@@ -27,10 +27,13 @@ function Marquee() {
   const items = [
     <span key="1" className="mx-8 font-semibold">🚚 Free Shipping Across India</span>,
     <span key="2" className="mx-8 font-semibold">📦 7-15 days Delivery</span>,
-    <span key="3" className="mx-8 font-semibold">🚚 Free Shipping Across India</span>,
-    <span key="4" className="mx-8 font-semibold">📦 7-15 days Delivery</span>,
-    <span key="5" className="mx-8 font-semibold">🚚 Free Shipping Across India</span>,
-    <span key="6" className="mx-8 font-semibold">📦 7-15 days Delivery</span>,
+    <span key="3" className="mx-8 font-semibold">💸 Partial COD Available</span>,
+    <span key="4" className="mx-8 font-semibold">🚚 Free Shipping Across India</span>,
+    <span key="5" className="mx-8 font-semibold">📦 7-15 days Delivery</span>,
+    <span key="6" className="mx-8 font-semibold">💸 Partial COD Available</span>,
+    <span key="7" className="mx-8 font-semibold">🚚 Free Shipping Across India</span>,
+    <span key="8" className="mx-8 font-semibold">📦 7-15 days Delivery</span>,
+    <span key="9" className="mx-8 font-semibold">💸 Partial COD Available</span>,
   ];
   return (
     <div className="bg-black text-white py-2 overflow-hidden">
@@ -68,7 +71,7 @@ function Footer() {
             </h4>
             <p className="text-gray-300 text-sm sm:text-base">
               Discover OTAKU BALLERZ – India’s trusted streetwear brand.
-              Oversized tees, polos & retro classics crafted with quality
+              Oversized tees, hoodies & streetwear classics crafted with quality
               fabrics and fast delivery.
             </p>
           </div>

@@ -247,15 +247,6 @@ function NavbarContent() {
               </button>
 
               {/* Additional Menu Items */}
-              <div className="border-t border-gray-200 pt-4 mt-6">
-                <Link
-                  href="#"
-                  className="block py-3 px-4 text-base sm:text-lg text-black hover:bg-gray-100 rounded-md transition-colors min-h-[48px] flex items-center"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Shipping Policy
-                </Link>
-              </div>
 
               {/* Mobile-only user links: My Orders / Sign Out / Sign In */}
               <div className="md:hidden">
@@ -301,7 +292,9 @@ function NavbarContent() {
               <div className="border-t border-gray-200 pt-4 mt-6">
                 <div className="flex space-x-4 px-4">
                   <a
-                    href="#"
+                    href="https://www.instagram.com/otakuballerz_/"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="text-black hover:text-gray-600 transition-colors"
                     aria-label="Instagram"
                   >
