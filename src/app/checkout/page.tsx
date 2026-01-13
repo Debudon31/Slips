@@ -182,8 +182,8 @@ if (storedBuyNow) {
 
     setIsBuyNow(false);
 
-    if (user && user.email) {
-      const colRef = collection(db!, "Cart");
+    if (user && user.email && db) {
+      const colRef = collection(db, "Cart");
       const q = query(colRef, where("UserMail", "==", user.email));
       unsub = onSnapshot(q, (snap) => {
         const rows: CartItem[] = snap.docs.map((d) => ({ docId: d.id, ...(d.data() as any) }));
