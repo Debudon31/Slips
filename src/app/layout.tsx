@@ -161,7 +161,9 @@ export default function RootLayout({
                 <MetaPixel />
               </Suspense>
               <Marquee />
-              <Navbar />
+              <Suspense fallback={<div className="h-16" />}>
+                <Navbar />
+              </Suspense>
               {children}
               <Footer />
             </SearchProvider>
