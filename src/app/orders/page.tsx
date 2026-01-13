@@ -230,9 +230,14 @@ export default function OrdersPage() {
                     <span className="px-4 py-1 rounded-full bg-gray-100 border border-gray-200 text-gray-800 font-medium capitalize w-fit">
                       {order.status}
                     </span>
-                    {(order as any).cod && (order as any).paymentStatus === 'pending' && (
+                    {(order as any).cod && (order as any).paymentStatus === 'partial' && (
                       <span className="px-4 py-1 rounded-full bg-yellow-100 border border-yellow-200 text-yellow-800 font-medium text-sm w-fit">
-                        Payment Pending
+                        Remaining Balance Due
+                      </span>
+                    )}
+                    {(order as any).cod && (order as any).paymentStatus === 'completed' && (
+                      <span className="px-4 py-1 rounded-full bg-green-100 border border-green-200 text-green-800 font-medium text-sm w-fit">
+                        Paid in Full
                       </span>
                     )}
                   </div>
@@ -305,6 +310,26 @@ export default function OrdersPage() {
                       <span>Discount ({discountPercent}%)</span>
                       <span>- Rs. {discountAmount}</span>
                     </div>
+                  )}
+
+                  {(order as any).cod && (
+                    <>
+                      <div className="flex justify-between text-sm text-gray-600">
+                        <span>Paid Upfront (20%)</span>
+                        <span>Rs. {(order as any).codUpfrontAmount || 0}</span>
+                      </div>
+                      {(order as any).paymentStatus === 'partial' ? (
+                        <div className="flex justify-between text-sm text-orange-400 font-medium">
+                          <span>Pay on Delivery</span>
+                          <span>Rs. {(order as any).codRemainingAmount || 0}</span>
+                        </div>
+                      ) : (
+                        <div className="flex justify-between text-sm text-green-600 font-medium">
+                          <span>Paid on Delivery ✓</span>
+                          <span>Rs. {(order as any).codRemainingAmount || 0}</span>
+                        </div>
+                      )}
+                    </>
                   )}
 
                   <div className="flex justify-between items-center font-semibold text-lg">

@@ -247,9 +247,9 @@ export default function OrderManagementPage() {
                           COD
                         </span>
                       )}
-                      {(order as any).cod && (order as any).paymentStatus === 'pending' && (
+                      {(order as any).cod && (order as any).paymentStatus === 'partial' && (
                         <span className="px-3 py-1 rounded-full text-xs font-semibold bg-yellow-900 text-yellow-200 border border-yellow-700">
-                          Payment Pending
+                          Remaining Balance
                         </span>
                       )}
                     </div>
@@ -262,9 +262,17 @@ export default function OrderManagementPage() {
                   </div>
 
                   <div className="flex flex-col items-start lg:items-end gap-2">
-                    <p className="text-xl font-bold text-white">
-                      {formatCurrency(order.total)}
-                    </p>
+                    <div className="text-right">
+                      {(order as any).cod && (
+                        <>
+                          <p className="text-xs text-gray-400">Upfront (20%): {formatCurrency((order as any).codUpfrontAmount || 0)}</p>
+                          <p className="text-xs text-orange-400">On Delivery: {formatCurrency((order as any).codRemainingAmount || 0)}</p>
+                        </>
+                      )}
+                      <p className="text-xl font-bold text-white">
+                        {formatCurrency(order.total)}
+                      </p>
+                    </div>
                     <select
                       value={order.status}
                       onChange={(e) =>
@@ -284,7 +292,7 @@ export default function OrderManagementPage() {
                       <div className="flex items-center gap-2">
                         <label className="text-xs text-gray-400">Payment:</label>
                         <select
-                          value={(order as any).paymentStatus || 'pending'}
+                          value={(order as any).paymentStatus || 'partial'}
                           onChange={async (e) => {
                             setUpdatingOrderId(order.id);
                             try {
@@ -299,7 +307,7 @@ export default function OrderManagementPage() {
                           disabled={updatingOrderId === order.id}
                           className="px-2 py-1 border border-gray-600 rounded text-xs bg-gray-800 text-white hover:bg-gray-700 disabled:opacity-50"
                         >
-                          <option value="pending">Pending</option>
+                          <option value="partial">Partial (20% Paid)</option>
                           <option value="completed">Completed</option>
                         </select>
                       </div>

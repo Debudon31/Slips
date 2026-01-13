@@ -41,8 +41,8 @@ export function generateInvoice(order: any) {
     58
   );
 
-  const paymentMethod = order.cod ? "Cash on Delivery (COD)" : (order.paymentMethod ?? "Online Payment");
-  const paymentStatus = order.cod && order.paymentStatus === "pending" ? "Payment Pending (COD)" : (order.paymentStatus === "completed" ? "Paid" : (order.paymentStatus ?? "Paid"));
+  const paymentMethod = order.cod ? "Cash on Delivery (20% Paid)" : (order.paymentMethod ?? "Online Payment");
+  const paymentStatus = order.cod && order.paymentStatus === "partial" ? "Partial Payment (20% Paid)" : (order.paymentStatus === "completed" ? "Paid" : (order.paymentStatus ?? "Paid"));
 
   doc.text(
     `Payment Method: ${paymentMethod}`,
@@ -149,8 +149,16 @@ export function generateInvoice(order: any) {
 
   if (order.cod) {
     yOffset += 6;
+    const upfront = order.codUpfrontAmount || 0;
     doc.text(
-      `COD Fee: Rs. 50`,
+      `Paid Upfront (20%): Rs. ${upfront}`,
+      14,
+      finalY + yOffset
+    );
+    yOffset += 6;
+    const remaining = order.codRemainingAmount || (grandTotal - upfront);
+    doc.text(
+      `Pay on Delivery: Rs. ${remaining}`,
       14,
       finalY + yOffset
     );

@@ -258,8 +258,9 @@ if (storedBuyNow) {
 
   const discountAmount = discountCodeStatus === "valid" && discountPercent > 0 ? Math.round(grandTotal * (discountPercent / 100)) : 0;
   const discountedTotal = grandTotal - discountAmount;
-  const COD_FEE = 50;
-  const codTotal = discountedTotal + (codSelected ? COD_FEE : 0);
+  const COD_UPFRONT_PERCENT = 20;
+  const codUpfrontAmount = codSelected ? Math.round(discountedTotal * (COD_UPFRONT_PERCENT / 100)) : 0;
+  const codTotal = discountedTotal;
 
   const handleInputChange = (field: keyof CustomerDetails, value: string) => {
     if (field === "phone") {
@@ -488,70 +489,106 @@ if (storedBuyNow) {
         customer: customerDetails,
         total: codTotal,
         cod: true,
+        codUpfrontAmount: codUpfrontAmount,
+        codRemainingAmount: codTotal - codUpfrontAmount,
         discountCode: discountCodeStatus === "valid" ? discountCode : "",
         discountPercent: discountCodeStatus === "valid" ? discountPercent : 0,
         discountAmount: discountCodeStatus === "valid" ? discountAmount : 0,
-        createdAt: serverTimestamp(),
+        createdAt: new Date().toISOString(),
         userId: user?.uid || null,
         userEmail: user?.email || null,
       };
 
-      const finalOrderData = {
-        ...orderData,
-        paymentId: null,
-        status: "placed",
-        trackingId: "",
-        paymentStatus: "pending",
+      // Initialize Razorpay payment for 20% upfront
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: codUpfrontAmount * 100, // Amount in paise (20% upfront)
+        currency: "INR",
+        name: "Ballerz",
+        description: `COD Upfront Payment (20%) for ${items.length} items`,
+        handler: async function (response: any) {
+          try {
+            // Upfront payment successful - save COD order to Firebase
+            const finalOrderData = {
+              ...orderData,
+              paymentId: response.razorpay_payment_id,
+              status: "placed",
+              trackingId: "",
+              createdAt: serverTimestamp(),
+              paymentStatus: "partial", // partial payment received
+            };
+
+            const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
+            setOrderDetails({ ...finalOrderData, orderId: orderRef.id });
+            setOrderStatus("success");
+
+            // Send confirmation / invoice email
+            try {
+              const recipientEmail = customerDetails.email || user?.email || "";
+              if (recipientEmail) {
+                const emailOrderData = {
+                  ...orderData,
+                  paymentId: response.razorpay_payment_id,
+                  status: "completed",
+                  createdAt: new Date().toISOString(),
+                };
+
+                await fetch("/api/send-invoice", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ order: emailOrderData, orderId: orderRef.id, sendTo: recipientEmail }),
+                });
+              }
+            } catch (emailErr) {
+              console.error("Error sending confirmation email:", emailErr);
+            }
+
+            // Clear cart similar to payment flow
+            if (!isBuyNow) {
+              if (user && user.email) {
+                try {
+                  const cartItemsToDelete = items.filter(item => item.docId);
+                  await Promise.all(cartItemsToDelete.map(item => deleteDoc(firestoreDoc(db!, "Cart", item.docId!))));
+                  Object.keys(cart).forEach((id) => {
+                    const totalCount = cart[id] || 0;
+                    for (let i = 0; i < totalCount; i++) removeItem(id);
+                  });
+                } catch (error) {
+                  console.error("Error clearing user cart:", error);
+                }
+              } else {
+                document.cookie = "guest_cart=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";
+                Object.keys(cart).forEach((id) => {
+                  const totalCount = cart[id] || 0;
+                  for (let i = 0; i < totalCount; i++) removeItem(id);
+                });
+              }
+            }
+
+            if (isBuyNow) sessionStorage.removeItem("buyNowItem");
+
+          } catch (error) {
+            console.error("Error saving COD order:", error);
+            setOrderStatus("failed");
+          }
+        },
+        modal: {
+          ondismiss: function() {
+            setOrderStatus("failed");
+          }
+        },
+        prefill: {
+          name: customerDetails.name,
+          email: customerDetails.email,
+          contact: customerDetails.phone,
+        },
+        theme: {
+          color: "#000000",
+        },
       };
 
-      const orderRef = await addDoc(collection(db!, "Orders"), finalOrderData);
-      setOrderDetails({ ...finalOrderData, orderId: orderRef.id });
-      setOrderStatus("success");
-
-      // Send confirmation / invoice email
-      try {
-        const recipientEmail = customerDetails.email || user?.email || "";
-        if (recipientEmail) {
-          const emailOrderData = {
-            ...orderData,
-            paymentId: null,
-            status: "completed",
-            createdAt: new Date().toISOString(),
-          };
-
-          await fetch("/api/send-invoice", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ order: emailOrderData, orderId: orderRef.id, sendTo: recipientEmail }),
-          });
-        }
-      } catch (emailErr) {
-        console.error("Error sending confirmation email:", emailErr);
-      }
-
-      // Clear cart similar to payment flow
-      if (!isBuyNow) {
-        if (user && user.email) {
-          try {
-            const cartItemsToDelete = items.filter(item => item.docId);
-            await Promise.all(cartItemsToDelete.map(item => deleteDoc(firestoreDoc(db!, "Cart", item.docId!))));
-            Object.keys(cart).forEach((id) => {
-              const totalCount = cart[id] || 0;
-              for (let i = 0; i < totalCount; i++) removeItem(id);
-            });
-          } catch (error) {
-            console.error("Error clearing user cart:", error);
-          }
-        } else {
-          document.cookie = "guest_cart=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";
-          Object.keys(cart).forEach((id) => {
-            const totalCount = cart[id] || 0;
-            for (let i = 0; i < totalCount; i++) removeItem(id);
-          });
-        }
-      }
-
-      if (isBuyNow) sessionStorage.removeItem("buyNowItem");
+      const rzp = new (window as any).Razorpay(options);
+      rzp.open();
 
     } catch (err) {
       console.error("Error placing COD order:", err);
@@ -972,20 +1009,24 @@ if (storedBuyNow) {
                       />
                       <div className="flex-1">
                         <span className="text-sm font-semibold text-black">Cash on Delivery</span>
-                        <p className="text-xs text-gray-500 mt-0.5">₹50 additional fee applies</p>
+                        <p className="text-xs text-gray-500 mt-0.5">20% payment required upfront</p>
                       </div>
                     </label>
                   </div>
                 </div>
 
-                {/* Display COD fee when selected */}
+                {/* Display COD upfront payment when selected */}
                 {codSelected && (
                   <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="flex justify-between text-sm text-gray-600 mb-1">
-                      <span>COD Fee</span>
-                      <span>{formatCurrency(COD_FEE)}</span>
+                      <span>Pay Now (20% upfront)</span>
+                      <span>{formatCurrency(codUpfrontAmount)}</span>
                     </div>
-                    <div className="flex justify-between font-bold text-black text-lg">
+                    <div className="flex justify-between text-sm text-gray-600 mb-1">
+                      <span>Pay on Delivery</span>
+                      <span>{formatCurrency(codTotal - codUpfrontAmount)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-black text-lg pt-2 border-t border-gray-300">
                       <span>Grand Total</span>
                       <span>{formatCurrency(codTotal)}</span>
                     </div>
@@ -1037,7 +1078,7 @@ if (storedBuyNow) {
                         Processing...
                       </span>
                     ) : (
-                      `Place Order (COD) ${formatCurrency(codTotal)}`
+                      `Pay ${formatCurrency(codUpfrontAmount)} Now (20% Upfront)`
                     )}
                   </button>
                 )}

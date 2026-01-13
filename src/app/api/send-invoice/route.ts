@@ -44,8 +44,8 @@ export async function POST(req: Request) {
     const textBody = `Thank you for your order with Ballerz.
 
 Order ID: ${orderIdDisplay}
-Total: Rs. ${total}${order?.cod ? " (incl. Rs. 50 COD fee)" : ""}
-${order?.cod ? "Payment Method: Cash on Delivery (COD)\n" : ""}${order?.cod && order?.paymentStatus === "pending" ? "Payment Status: Pending - Pay on Delivery\n" : ""}
+Total: Rs. ${total}${order?.cod ? ` (20% paid upfront: Rs. ${order?.codUpfrontAmount || 0}, Pay on delivery: Rs. ${order?.codRemainingAmount || 0})` : ""}
+${order?.cod ? "Payment Method: Cash on Delivery (20% Paid Upfront)\n" : ""}${order?.cod && order?.paymentStatus === "partial" ? "Payment Status: Partial - Remaining amount to be paid on delivery\n" : ""}
 Items:
 ${plainItems || "(details unavailable)"}
 
@@ -87,9 +87,11 @@ If you have any questions, just reply to this email.`;
               <div style="background-color:#eff6ff;border-radius:12px;padding:12px 16px;margin-bottom:16px;border:1px solid #bfdbfe;">
                 <p style="margin:0;font-size:13px;color:#1e3a8a;">
                   <strong>Order ID:</strong> ${orderIdDisplay || "N/A"}<br />
-                  <strong>Total:</strong> Rs. ${total}${order?.cod ? " (incl. ₹50 COD fee)" : ""}<br />
-                  ${order?.cod ? `<strong>Payment Method:</strong> Cash on Delivery (COD)<br />` : ""}
-                  ${order?.cod && order?.paymentStatus === "pending" ? `<strong style="color:#d97706;">Payment Status:</strong> <span style="color:#d97706;">Pending - Pay on Delivery</span>` : ""}
+                  <strong>Total:</strong> Rs. ${total}<br />
+                  ${order?.cod ? `<strong>Payment Method:</strong> Cash on Delivery (20% Paid Upfront)<br />` : ""}
+                  ${order?.cod ? `<strong>Paid Upfront (20%):</strong> Rs. ${order?.codUpfrontAmount || 0}<br />` : ""}
+                  ${order?.cod ? `<strong>Pay on Delivery:</strong> Rs. ${order?.codRemainingAmount || 0}<br />` : ""}
+                  ${order?.cod && order?.paymentStatus === "partial" ? `<strong style="color:#d97706;">Payment Status:</strong> <span style="color:#d97706;">Partial - Remaining to be paid on delivery</span>` : ""}
                 </p>
               </div>
 
