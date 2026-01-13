@@ -7,6 +7,7 @@ import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { SearchProvider } from "@/context/SearchContext";
 import MetaPixel from "@/components/MetaPixel";
+import { Suspense } from "react";
 
 
 const montserrat = Montserrat({
@@ -156,7 +157,9 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <SearchProvider>
-              <MetaPixel />
+              <Suspense fallback={null}>
+                <MetaPixel />
+              </Suspense>
               <Marquee />
               <Navbar />
               {children}
