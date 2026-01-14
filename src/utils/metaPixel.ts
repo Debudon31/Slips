@@ -8,7 +8,7 @@ declare global {
   }
 }
 
-export const META_PIXEL_ID = '1539227623859764';
+export const META_PIXEL_ID = '2667822000268623';
 
 // Initialize Meta Pixel
 export const initMetaPixel = () => {
