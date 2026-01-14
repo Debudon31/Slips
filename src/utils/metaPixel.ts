@@ -1,5 +1,5 @@
 // Meta Pixel tracking utilities
-// App ID: 1539227623859764
+// App ID: 2667822000268623
 
 declare global {
   interface Window {
@@ -15,7 +15,10 @@ export const initMetaPixel = () => {
   if (typeof window === 'undefined') return;
 
   // Prevent double initialization
-  if (window.fbq) return;
+  if (window.fbq) {
+    console.log('Meta Pixel already initialized');
+    return;
+  }
 
   const f = window as any;
   const b = document;
@@ -39,6 +42,7 @@ export const initMetaPixel = () => {
 
   window.fbq('init', META_PIXEL_ID);
   window.fbq('track', 'PageView');
+  console.log('Meta Pixel initialized with ID:', META_PIXEL_ID);
 };
 
 // Standard Events
@@ -57,7 +61,10 @@ export const trackViewContent = (params: {
   currency: string;
 }) => {
   if (typeof window !== 'undefined' && window.fbq) {
+    console.log('Meta Pixel: ViewContent', params);
     window.fbq('track', 'ViewContent', params);
+  } else {
+    console.warn('Meta Pixel not initialized - ViewContent event not sent');
   }
 };
 
@@ -70,7 +77,10 @@ export const trackAddToCart = (params: {
   quantity?: number;
 }) => {
   if (typeof window !== 'undefined' && window.fbq) {
+    console.log('Meta Pixel: AddToCart', params);
     window.fbq('track', 'AddToCart', params);
+  } else {
+    console.warn('Meta Pixel not initialized - AddToCart event not sent');
   }
 };
 
@@ -82,7 +92,10 @@ export const trackInitiateCheckout = (params: {
   currency: string;
 }) => {
   if (typeof window !== 'undefined' && window.fbq) {
+    console.log('Meta Pixel: InitiateCheckout', params);
     window.fbq('track', 'InitiateCheckout', params);
+  } else {
+    console.warn('Meta Pixel not initialized - InitiateCheckout event not sent');
   }
 };
 
@@ -95,7 +108,10 @@ export const trackPurchase = (params: {
   num_items: number;
 }) => {
   if (typeof window !== 'undefined' && window.fbq) {
+    console.log('Meta Pixel: Purchase', params);
     window.fbq('track', 'Purchase', params);
+  } else {
+    console.warn('Meta Pixel not initialized - Purchase event not sent');
   }
 };
 
@@ -104,7 +120,10 @@ export const trackSearch = (params: {
   content_category?: string;
 }) => {
   if (typeof window !== 'undefined' && window.fbq) {
+    console.log('Meta Pixel: Search', params);
     window.fbq('track', 'Search', params);
+  } else {
+    console.warn('Meta Pixel not initialized - Search event not sent');
   }
 };
 
