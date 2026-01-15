@@ -62,6 +62,7 @@ export default function InventoryTable() {
     OriginalPrice: string;
     customprice: string;
     TopPick: boolean;
+    position: number;
   };
   const [form, setForm] = useState<FormState>({
     Description: "",
@@ -77,8 +78,14 @@ export default function InventoryTable() {
     OriginalPrice: "",
     customprice: "",
     TopPick: false,
+    position: 0,
   });
   const [uploadingImages, setUploadingImages] = useState<boolean>(false);
+
+  // Drag and drop state for reordering
+  const [draggedItem, setDraggedItem] = useState<Item | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const autoScrollIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
 
   // No filters / add-item UI — render whatever is in `inventory`
 
@@ -99,14 +106,20 @@ export default function InventoryTable() {
       setLoading(false);
     });
 
-    return () => unsub();
+    return () => {
+      unsub();
+      // Cleanup auto-scroll on unmount
+      if (autoScrollIntervalRef.current) {
+        clearInterval(autoScrollIntervalRef.current);
+      }
+    };
   }, []);
 
   // allItems is the live set pulled from Firestore; support a case-insensitive tag search
   const lowerSearch = (search || "").trim().toLowerCase();
-  const filteredItems = lowerSearch
+  const filteredItems = (lowerSearch
     ? allItems.filter((it) => ((it?.Tag ?? "") + "").toString().toLowerCase().includes(lowerSearch))
-    : allItems;
+    : allItems).sort((a, b) => (a?.position ?? 9999) - (b?.position ?? 9999));
 
   async function handleDelete(docId?: string) {
     if (!docId) return setError('Document id missing');
@@ -130,6 +143,111 @@ export default function InventoryTable() {
       setError(String(e?.message ?? e));
     }
   }
+
+  const handleDragStart = (e: React.DragEvent, item: Item) => {
+    setDraggedItem(item);
+    e.dataTransfer.effectAllowed = "move";
+    // Store reference to the element before setTimeout
+    const element = e.currentTarget as HTMLElement;
+    setTimeout(() => {
+      if (element) {
+        element.classList.add('opacity-50');
+      }
+    }, 0);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverIndex(index);
+    
+    // Auto-scroll logic
+    const scrollThreshold = 100; // pixels from edge to trigger scroll
+    const scrollSpeed = 25; // pixels to scroll per interval
+    const mouseY = e.clientY;
+    const windowHeight = window.innerHeight;
+    
+    // Clear any existing auto-scroll
+    if (autoScrollIntervalRef.current) {
+      clearInterval(autoScrollIntervalRef.current);
+      autoScrollIntervalRef.current = null;
+    }
+    
+    // Scroll down when near bottom
+    if (mouseY > windowHeight - scrollThreshold) {
+      autoScrollIntervalRef.current = setInterval(() => {
+        window.scrollBy(0, scrollSpeed);
+      }, 16); // ~60fps
+    }
+    // Scroll up when near top
+    else if (mouseY < scrollThreshold) {
+      autoScrollIntervalRef.current = setInterval(() => {
+        window.scrollBy(0, -scrollSpeed);
+      }, 16);
+    }
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = async (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    
+    // Clear auto-scroll
+    if (autoScrollIntervalRef.current) {
+      clearInterval(autoScrollIntervalRef.current);
+      autoScrollIntervalRef.current = null;
+    }
+    
+    if (!draggedItem) {
+      setDragOverIndex(null);
+      return;
+    }
+
+    const dragIndex = filteredItems.findIndex(i => i.id === draggedItem.id);
+    if (dragIndex === -1 || dragIndex === dropIndex) {
+      setDraggedItem(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    try {
+      // Create a new array with updated positions
+      const reorderedItems = [...filteredItems];
+      const [movedItem] = reorderedItems.splice(dragIndex, 1);
+      reorderedItems.splice(dropIndex, 0, movedItem);
+
+      // Update positions in Firestore for all affected items
+      const updates = reorderedItems.map((item, index) => 
+        updateDoc(firestoreDoc(db!, 'inventory', item.id), { position: index })
+      );
+
+      await Promise.all(updates);
+      setError(null);
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setDraggedItem(null);
+      setDragOverIndex(null);
+    }
+  };
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    // Clear auto-scroll
+    if (autoScrollIntervalRef.current) {
+      clearInterval(autoScrollIntervalRef.current);
+      autoScrollIntervalRef.current = null;
+    }
+    
+    // Store reference to avoid null currentTarget issue
+    const element = e.currentTarget as HTMLElement;
+    if (element) {
+      element.classList.remove('opacity-50');
+    }
+    setDraggedItem(null);
+    setDragOverIndex(null);
+  };
 
   function openEditModal(item: Item) {
     setEditItem(item);
@@ -210,6 +328,11 @@ export default function InventoryTable() {
       const maxId = existingIds.length ? Math.max(...existingIds) : 0;
       const nextId = maxId + 1;
 
+      // Calculate next position (highest current position + 1)
+      const existingPositions = allItems.map((it) => Number(it?.position ?? 0)).filter((n) => !isNaN(n));
+      const maxPosition = existingPositions.length ? Math.max(...existingPositions) : -1;
+      const nextPosition = maxPosition + 1;
+
       const payload: any = {
         Description: form.Description || "",
         ID: nextId,
@@ -226,13 +349,14 @@ export default function InventoryTable() {
         TopPick: !!form.TopPick,
         OriginalPrice: form.OriginalPrice ? Number(form.OriginalPrice) : undefined,
         customprice: form.customprice ? Number(form.customprice) : undefined,
+        position: nextPosition,
         createdAt: serverTimestamp(),
       };
       // remove undefined fields
       Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
       await addDoc(collection(db!, 'inventory'), payload);
       setShowAddModal(false);
-      setForm({ Description: "", ID: "", ImageUrls: [], Material: "", Price: "", Product: "", Size: "M", Tag: "", CustomText: "", Customize: false, OriginalPrice: "", customprice: "", TopPick: false });
+      setForm({ Description: "", ID: "", ImageUrls: [], Material: "", Price: "", Product: "", Size: "M", Tag: "", CustomText: "", Customize: false, OriginalPrice: "", customprice: "", TopPick: false, position: 0 });
       setError(null);
     } catch (e: any) {
       setError(String(e?.message ?? e));
@@ -254,11 +378,31 @@ export default function InventoryTable() {
           <div className="rounded-md bg-yellow-50 p-3 text-sm text-yellow-800">No records found for "{search}"</div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-4">
-            {filteredItems.map((it) => {
+            {filteredItems.map((it, index) => {
             const tags = (it?.Tag ?? "").toString().split(";").map((t: string) => t.trim()).filter(Boolean);
             const img = it?.ImageUrl1 || it?.ImageUrl2 || it?.ImageUrl3 || "/ob.png";
+            const isDragging = draggedItem?.id === it.id;
+            const isDragOver = dragOverIndex === index && draggedItem?.id !== it.id;
             return (
-              <div key={it.id ?? it.ID ?? it.Product} className="relative flex gap-4 rounded-lg border p-4 bg-slate-50 border-slate-200 shadow-sm group">
+              <div 
+                key={it.id ?? it.ID ?? it.Product} 
+                draggable
+                onDragStart={(e) => handleDragStart(e, it)}
+                onDragOver={(e) => handleDragOver(e, index)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, index)}
+                onDragEnd={handleDragEnd}
+                className={`relative flex gap-4 rounded-lg border p-4 bg-slate-50 border-slate-200 shadow-sm group cursor-move transition-all ${
+                  isDragging ? 'opacity-50 scale-95' : ''
+                } ${
+                  isDragOver ? 'ring-2 ring-indigo-500 scale-105' : ''
+                }`}
+              >
+                {/* Drag indicator */}
+                <div className="absolute top-2 left-2 z-20 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 text-xs flex items-center gap-1">
+                  <span className="text-lg">⋮⋮</span>
+                  <span className="text-[10px]">Drag to reorder</span>
+                </div>
                 {it?.TopPick && (
                   <div className="absolute top-2 right-2 z-10 bg-yellow-400 text-black text-xs font-bold px-2 py-1 rounded">
                     ⭐ TOP PICK
@@ -275,7 +419,7 @@ export default function InventoryTable() {
                       ? 'bg-yellow-400 text-black border border-yellow-500 opacity-100' 
                       : 'bg-white/90 text-yellow-600 border border-yellow-200 opacity-0 group-hover:opacity-100'
                   }`}
-                  title={it?.TopPick ? "Click to remove from Top Picks" : "Click to set as Top Pick"}
+                  title={it?.TopPick ? "Cli10k to remove from Top Picks" : "Click to set as Top Pick"}
                 >
                   {it?.TopPick ? '⭐ Featured' : '☆ Set Top Pick'}
                 </button>
@@ -314,6 +458,7 @@ export default function InventoryTable() {
                     <div className="text-sm"><strong className="text-slate-600">Custom Text:</strong> {it?.CustomText ?? "-"}</div>
                     <div className="text-sm"><strong className="text-slate-600">Customize:</strong> {it?.Customize ? "Yes" : "No"}</div>
                     <div className="text-sm"><strong className="text-slate-600">Top Pick:</strong> {it?.TopPick ? "✓ Yes" : "No"}</div>
+                    <div className="text-sm"><strong className="text-slate-600">Position:</strong> <span className="text-blue-600">{it?.position ?? "-"}</span></div>
                   </div>
                 </div>
               </div>
