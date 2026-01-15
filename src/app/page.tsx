@@ -20,6 +20,7 @@ type Product = {
   OriginalPrice?: number;
   Product: string;
   TopPick?: boolean;
+  position?: number;
 };
 
 export default function Home() {
@@ -54,7 +55,10 @@ export default function Home() {
     const fetchProducts = async () => {
       if (!db) return;
       const snap = await getDocs(collection(db!, "inventory"));
-      setProducts(snap.docs.map(d => d.data() as Product));
+      const productsData = snap.docs.map(d => d.data() as Product);
+      // Sort by position
+      productsData.sort((a, b) => (a.position ?? 9999) - (b.position ?? 9999));
+      setProducts(productsData);
     };
     fetchProducts();
   }, []);

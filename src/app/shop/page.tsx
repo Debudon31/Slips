@@ -13,6 +13,7 @@ type Product = {
   ImageUrl1: string;
   Price: number;
   Product: string;
+  position?: number;
 };
 
 function ShopContent() {
@@ -127,7 +128,8 @@ function ShopContent() {
     const s = [...filtered];
     if (sort === "price-asc") return s.sort((a, b) => (a.Price ?? 0) - (b.Price ?? 0));
     if (sort === "price-desc") return s.sort((a, b) => (b.Price ?? 0) - (a.Price ?? 0));
-    return s;
+    // Sort by position (relevance) - items without position go to the end
+    return s.sort((a, b) => (a.position ?? 9999) - (b.position ?? 9999));
   })();
 
   const pageSize = 20;
