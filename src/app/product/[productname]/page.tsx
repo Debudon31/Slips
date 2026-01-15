@@ -129,6 +129,18 @@ useEffect(() => {
     product.ImageUrl3,
   ].filter(Boolean) as string[];
 
+  // Determine size chart based on product description
+  const getSizeChartImage = () => {
+    const desc = product.Description.toLowerCase();
+    if (desc.includes('oversized') || desc.includes('oversize')) {
+      return '/image (17).png';
+    }
+    if (desc.includes('hoodie')) {
+      return '/image (18).png';
+    }
+    return '/printrove-size-chart.jpg';
+  };
+
   const nextImage = () =>
     setImageIndex((prev) => (prev + 1) % images.length);
   const prevImage = () =>
@@ -528,8 +540,8 @@ onMouseLeave={() => !isMobile && setIsZoomed(false)}
       </button>
 
       <Image
-        src="/printrove-size-chart.jpg"
-        alt="Printrove Size Chart"
+        src={getSizeChartImage()}
+        alt="Size Chart"
         width={800}
         height={600}
         quality={70}
